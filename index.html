@@ -1,0 +1,2559 @@
+<!DOCTYPE html>
+<html lang="en" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#080B12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NeuroBlitz">
+  <meta name="description" content="NeuroBlitz — Addictive Mental Math Speed Training &amp; Flow-State Brain Accelerator">
+  <title>NeuroBlitz — Mental Math Speed Accelerator</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}</script>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- JSZip for generating full offline installable Android PWA .zip -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer=""></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&amp;family=JetBrains+Mono:wght@600;700;800&amp;display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-base: #080B12;
+      --bg-card: rgba(17, 23, 36, 0.82);
+      --bg-card-solid: #111724;
+      --accent: #00F0FF;
+      --accent-rgb: 0, 240, 255;
+      --accent-2: #7C3AED;
+      --accent-glow: rgba(0, 240, 255, 0.35);
+      --danger: #FF3B5C;
+      --success: #00E676;
+      --warning: #FFB300;
+    }
+
+    /* Unlockable Themes */
+    [data-theme="cyan"] {
+      --accent: #00F0FF;
+      --accent-rgb: 0, 240, 255;
+      --accent-2: #6366F1;
+      --accent-glow: rgba(0, 240, 255, 0.35);
+    }
+    [data-theme="emerald"] {
+      --accent: #00FF88;
+      --accent-rgb: 0, 255, 136;
+      --accent-2: #059669;
+      --accent-glow: rgba(0, 255, 136, 0.35);
+    }
+    [data-theme="gold"] {
+      --accent: #FFC400;
+      --accent-rgb: 255, 196, 0;
+      --accent-2: #F97316;
+      --accent-glow: rgba(255, 196, 0, 0.35);
+    }
+    [data-theme="crimson"] {
+      --accent: #FF2E63;
+      --accent-rgb: 255, 46, 99;
+      --accent-2: #EC4899;
+      --accent-glow: rgba(255, 46, 99, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      background-color: #04060A;
+      color: #F8FAFC;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Centered Mobile Frame on Desktop, Edge-to-Edge on Android */
+    #app-shell {
+      width: 100%;
+      max-width: 480px;
+      height: 100dvh;
+      margin: 0 auto;
+      background: radial-gradient(circle at 50% -10%, rgba(var(--accent-rgb), 0.13), transparent 55%), var(--bg-base);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+      border-left: 1px solid rgba(255, 255, 255, 0.05);
+      border-right: 1px solid rgba(255, 255, 255, 0.05);
+      transition: box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Fever Overdrive Mode at 10+ Combo */
+    #app-shell.fever-active {
+      box-shadow: inset 0 0 28px rgba(var(--accent-rgb), 0.38), 0 0 50px rgba(var(--accent-rgb), 0.25);
+      border-color: rgba(var(--accent-rgb), 0.6);
+      animation: feverBorderPulse 1.1s infinite alternate ease-in-out;
+    }
+
+    @keyframes feverBorderPulse {
+      0% { box-shadow: inset 0 0 18px rgba(var(--accent-rgb), 0.24); }
+      100% { box-shadow: inset 0 0 38px rgba(var(--accent-rgb), 0.52); }
+    }
+
+    /* Glassmorphic Card */
+    .glass-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 1rem;
+    }
+
+    .accent-text {
+      color: var(--accent);
+    }
+
+    .accent-bg {
+      background-color: var(--accent);
+      color: #05080F;
+    }
+
+    .accent-border {
+      border-color: var(--accent);
+    }
+
+    .accent-glow {
+      box-shadow: 0 0 20px var(--accent-glow);
+    }
+
+    /* Custom Scrollbar inside Views */
+    .scroll-area {
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Numpad Keys */
+    .num-key {
+      background: linear-gradient(180deg, rgba(30, 41, 59, 0.78) 0%, rgba(15, 23, 42, 0.92) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+      border-radius: 0.9rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      transition: transform 0.05s ease, background 0.1s ease, border-color 0.1s ease;
+      touch-action: manipulation;
+    }
+    .num-key:active, .num-key.pressed {
+      transform: translateY(2px) scale(0.96);
+      background: rgba(var(--accent-rgb), 0.22);
+      border-color: var(--accent);
+      box-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    /* Animations */
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-8px); }
+      40% { transform: translateX(8px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+    .shake-err {
+      animation: shakeError 0.28s ease-in-out;
+      border-color: #FF3B5C !important;
+      box-shadow: 0 0 18px rgba(255, 59, 92, 0.4) !important;
+    }
+
+    @keyframes popHit {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.06); }
+      100% { transform: scale(1); }
+    }
+    .pop-hit {
+      animation: popHit 0.14s ease-out;
+    }
+
+    @keyframes chestShake {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      20% { transform: rotate(-8deg) scale(1.08); }
+      40% { transform: rotate(8deg) scale(1.1); }
+      60% { transform: rotate(-6deg) scale(1.08); }
+      80% { transform: rotate(6deg) scale(1.05); }
+    }
+    .chest-ready {
+      animation: chestShake 1.1s infinite ease-in-out;
+    }
+
+    @keyframes pulseCTA {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 18px var(--accent-glow); }
+      50% { transform: scale(1.025); box-shadow: 0 0 32px var(--accent-glow); }
+    }
+    .pulse-cta {
+      animation: pulseCTA 1.6s infinite ease-in-out;
+    }
+
+    @keyframes floatUpParticle {
+      0% { opacity: 1; transform: translateY(0) scale(0.9); }
+      100% { opacity: 0; transform: translateY(-48px) scale(1.18); }
+    }
+    .xp-particle {
+      position: absolute;
+      pointer-events: none;
+      font-weight: 800;
+      font-size: 0.9rem;
+      color: var(--accent);
+      text-shadow: 0 0 10px rgba(0,0,0,0.9);
+      animation: floatUpParticle 0.68s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      z-index: 60;
+    }
+
+    /* Safe areas for Android gesture bar & notch */
+    .safe-top {
+      padding-top: max(0.55rem, env(safe-area-inset-top));
+    }
+    .safe-bottom {
+      padding-bottom: max(0.45rem, env(safe-area-inset-bottom));
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.absolute{position:absolute}.relative{position:relative}.inset-0{inset:0px}.left-1\/2{left:50%}.right-2{right:0.5rem}.right-4{right:1rem}.top-1{top:0.25rem}.top-3{top:0.75rem}.z-30{z-index:30}.z-40{z-index:40}.z-50{z-index:50}.col-span-2{grid-column:span 2 / span 2}.mx-1{margin-left:0.25rem;margin-right:0.25rem}.my-2{margin-top:0.5rem;margin-bottom:0.5rem}.my-auto{margin-top:auto;margin-bottom:auto}.mb-0\.5{margin-bottom:0.125rem}.mb-1{margin-bottom:0.25rem}.mb-1\.5{margin-bottom:0.375rem}.mb-2{margin-bottom:0.5rem}.mb-2\.5{margin-bottom:0.625rem}.ml-0\.5{margin-left:0.125rem}.mt-0\.5{margin-top:0.125rem}.mt-1{margin-top:0.25rem}.mt-2{margin-top:0.5rem}.mt-2\.5{margin-top:0.625rem}.mt-3{margin-top:0.75rem}.mt-3\.5{margin-top:0.875rem}.inline-block{display:inline-block}.flex{display:flex}.grid{display:grid}.hidden{display:none}.h-1\.5{height:0.375rem}.h-12{height:3rem}.h-14{height:3.5rem}.h-2{height:0.5rem}.h-24{height:6rem}.h-5{height:1.25rem}.h-6{height:1.5rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-full{height:100%}.min-h-\[34px\]{min-height:34px}.min-h-\[48px\]{min-height:48px}.w-0\.5{width:0.125rem}.w-11{width:2.75rem}.w-14{width:3.5rem}.w-2{width:0.5rem}.w-5{width:1.25rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-full{width:100%}.max-w-\[148px\]{max-width:148px}.max-w-\[270px\]{max-width:270px}.max-w-full{max-width:100%}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-90{--tw-rotate:-90deg;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite}.list-inside{list-style-position:inside}.list-decimal{list-style-type:decimal}.grid-cols-2{grid-template-columns:repeat(2, minmax(0, 1fr))}.grid-cols-3{grid-template-columns:repeat(3, minmax(0, 1fr))}.grid-cols-4{grid-template-columns:repeat(4, minmax(0, 1fr))}.grid-cols-7{grid-template-columns:repeat(7, minmax(0, 1fr))}.flex-col{flex-direction:column}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:0.25rem}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-2\.5{gap:0.625rem}.gap-3{gap:0.75rem}.space-y-1\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.375rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.375rem * var(--tw-space-y-reverse))}.space-y-2 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.5rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.5rem * var(--tw-space-y-reverse))}.space-y-2\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.625rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.625rem * var(--tw-space-y-reverse))}.space-y-3\.5 > :not([hidden]) ~ :not([hidden]){--tw-space-y-reverse:0;margin-top:calc(0.875rem * calc(1 - var(--tw-space-y-reverse)));margin-bottom:calc(0.875rem * var(--tw-space-y-reverse))}.overflow-hidden{overflow:hidden}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.whitespace-nowrap{white-space:nowrap}.rounded{border-radius:0.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-2{border-width:2px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/30{border-color:rgb(251 191 36 / 0.3)}.border-amber-400\/35{border-color:rgb(251 191 36 / 0.35)}.border-amber-400\/40{border-color:rgb(251 191 36 / 0.4)}.border-cyan-400\/30{border-color:rgb(34 211 238 / 0.3)}.border-emerald-400\/30{border-color:rgb(52 211 153 / 0.3)}.border-orange-500\/30{border-color:rgb(249 115 22 / 0.3)}.border-rose-500\/20{border-color:rgb(244 63 94 / 0.2)}.border-rose-500\/25{border-color:rgb(244 63 94 / 0.25)}.border-sky-400\/30{border-color:rgb(56 189 248 / 0.3)}.border-transparent{border-color:transparent}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-white\/15{border-color:rgb(255 255 255 / 0.15)}.border-white\/20{border-color:rgb(255 255 255 / 0.2)}.border-white\/5{border-color:rgb(255 255 255 / 0.05)}.bg-\[\#05070C\]\/95{background-color:rgb(5 7 12 / 0.95)}.bg-\[\#080B12\]{--tw-bg-opacity:1;background-color:rgb(8 11 18 / var(--tw-bg-opacity, 1))}.bg-\[\#080B12\]\/90{background-color:rgb(8 11 18 / 0.9)}.bg-\[\#080B12\]\/95{background-color:rgb(8 11 18 / 0.95)}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36 / var(--tw-bg-opacity, 1))}.bg-amber-500\/15{background-color:rgb(245 158 11 / 0.15)}.bg-amber-500\/20{background-color:rgb(245 158 11 / 0.2)}.bg-cyan-500\/15{background-color:rgb(6 182 212 / 0.15)}.bg-emerald-500\/15{background-color:rgb(16 185 129 / 0.15)}.bg-emerald-500\/20{background-color:rgb(16 185 129 / 0.2)}.bg-orange-500\/15{background-color:rgb(249 115 22 / 0.15)}.bg-purple-500\/15{background-color:rgb(168 85 247 / 0.15)}.bg-rose-500\/15{background-color:rgb(244 63 94 / 0.15)}.bg-rose-950\/30{background-color:rgb(76 5 25 / 0.3)}.bg-sky-500\/15{background-color:rgb(14 165 233 / 0.15)}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59 / var(--tw-bg-opacity, 1))}.bg-slate-800\/80{background-color:rgb(30 41 59 / 0.8)}.bg-slate-800\/90{background-color:rgb(30 41 59 / 0.9)}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42 / var(--tw-bg-opacity, 1))}.bg-slate-900\/80{background-color:rgb(15 23 42 / 0.8)}.bg-slate-900\/90{background-color:rgb(15 23 42 / 0.9)}.bg-slate-900\/95{background-color:rgb(15 23 42 / 0.95)}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-white\/5{background-color:rgb(255 255 255 / 0.05)}.bg-gradient-to-r{background-image:linear-gradient(to right, var(--tw-gradient-stops))}.from-amber-400{--tw-gradient-from:#fbbf24 var(--tw-gradient-from-position);--tw-gradient-to:rgb(251 191 36 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.from-amber-500\/15{--tw-gradient-from:rgb(245 158 11 / 0.15) var(--tw-gradient-from-position);--tw-gradient-to:rgb(245 158 11 / 0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), var(--tw-gradient-to)}.via-rose-500\/15{--tw-gradient-to:rgb(244 63 94 / 0)  var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from), rgb(244 63 94 / 0.15) var(--tw-gradient-via-position), var(--tw-gradient-to)}.to-orange-500{--tw-gradient-to:#f97316 var(--tw-gradient-to-position)}.to-purple-500\/15{--tw-gradient-to:rgb(168 85 247 / 0.15) var(--tw-gradient-to-position)}.p-0\.5{padding:0.125rem}.p-2{padding:0.5rem}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.p-3\.5{padding:0.875rem}.p-4{padding:1rem}.px-0\.5{padding-left:0.125rem;padding-right:0.125rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3{padding-left:0.75rem;padding-right:0.75rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.px-4{padding-left:1rem;padding-right:1rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-1\.5{padding-top:0.375rem;padding-bottom:0.375rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-3{padding-top:0.75rem;padding-bottom:0.75rem}.py-3\.5{padding-top:0.875rem;padding-bottom:0.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.pb-1{padding-bottom:0.25rem}.pb-2{padding-bottom:0.5rem}.pb-3{padding-bottom:0.75rem}.pb-4{padding-bottom:1rem}.pt-1{padding-top:0.25rem}.pt-1\.5{padding-top:0.375rem}.pt-2{padding-top:0.5rem}.text-left{text-align:left}.text-center{text-align:center}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-5xl{font-size:3rem;line-height:1}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[8px\]{font-size:8px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:0.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:0.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.leading-tight{line-height:1.25}.tracking-tight{letter-spacing:-0.025em}.tracking-wide{letter-spacing:0.025em}.tracking-wider{letter-spacing:0.05em}.tracking-widest{letter-spacing:0.1em}.text-amber-200{--tw-text-opacity:1;color:rgb(253 230 138 / var(--tw-text-opacity, 1))}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77 / var(--tw-text-opacity, 1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36 / var(--tw-text-opacity, 1))}.text-cyan-200{--tw-text-opacity:1;color:rgb(165 243 252 / var(--tw-text-opacity, 1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249 / var(--tw-text-opacity, 1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183 / var(--tw-text-opacity, 1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153 / var(--tw-text-opacity, 1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60 / var(--tw-text-opacity, 1))}.text-purple-300{--tw-text-opacity:1;color:rgb(216 180 254 / var(--tw-text-opacity, 1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175 / var(--tw-text-opacity, 1))}.text-rose-400{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.text-sky-300{--tw-text-opacity:1;color:rgb(125 211 252 / var(--tw-text-opacity, 1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240 / var(--tw-text-opacity, 1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225 / var(--tw-text-opacity, 1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184 / var(--tw-text-opacity, 1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139 / var(--tw-text-opacity, 1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23 / var(--tw-text-opacity, 1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.underline{-webkit-text-decoration-line:underline;text-decoration-line:underline}.opacity-0{opacity:0}.shadow{--tw-shadow:0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 1px 3px 0 var(--tw-shadow-color), 0 1px 2px -1px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color), 0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-xl{--tw-backdrop-blur:blur(24px);-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-all{transition-property:all;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-none{transition-property:none}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-transform{transition-property:transform;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.duration-300{transition-duration:300ms}.duration-700{transition-duration:700ms}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85 / var(--tw-bg-opacity, 1))}.hover\:text-rose-400:hover{--tw-text-opacity:1;color:rgb(251 113 133 / var(--tw-text-opacity, 1))}.active\:scale-90:active{--tw-scale-x:.9;--tw-scale-y:.9;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-95:active{--tw-scale-x:.95;--tw-scale-y:.95;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.active\:scale-\[0\.98\]:active{--tw-scale-x:0.98;--tw-scale-y:0.98;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.disabled\:opacity-40:disabled{opacity:0.4}@media (min-width: 640px){.sm\:h-14{height:3.5rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}}</style></head>
+<body data-theme="cyan">
+  <div id="app-shell">
+    <!-- ================= TOP PERSISTENT STATUS HUD ================= -->
+    <header id="top-hud" class="safe-top px-3.5 pb-2 pt-2 border-b border-white/10 bg-[#080B12]/90 backdrop-blur-md z-30 shrink-0">
+      <div class="flex items-center justify-between gap-2">
+        <!-- Brand + Daily Flame & Shield -->
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-1 bg-orange-500/15 border border-orange-500/30 px-2.5 py-1 rounded-full" title="Daily Streak">
+            <span class="text-sm leading-none">🔥</span>
+            <span id="hud-streak" class="font-mono-num text-xs font-extrabold text-orange-400">0</span>
+          </div>
+          <div class="flex items-center gap-1 bg-sky-500/15 border border-sky-400/30 px-2 py-1 rounded-full" title="Streak Freeze Shields">
+            <span class="text-xs leading-none">🛡️</span>
+            <span id="hud-shields" class="font-mono-num text-xs font-bold text-sky-300">1</span>
+          </div>
+        </div>
+
+        <!-- Level & XP Mini Progress -->
+        <div class="flex-1 max-w-[148px] mx-1">
+          <div class="flex items-center justify-between text-[10px] font-bold tracking-wide mb-0.5">
+            <span id="hud-rank-label" class="accent-text truncate">LVL 1 • SPARK</span>
+            <span id="hud-xp-text" class="text-slate-400 font-mono-num">0/160</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+            <div id="hud-xp-bar" class="h-full accent-bg transition-all duration-300 rounded-full" style="width: 4%;"></div>
+          </div>
+        </div>
+
+        <!-- Daily Goal Ring (50 Solves/Day) + Sound/Haptics Toggle -->
+        <div class="flex items-center gap-2">
+          <button id="btn-daily-ring" class="relative w-8 h-8 flex items-center justify-center rounded-full bg-slate-900/90 border border-white/10" title="Daily Goal: 50 Solves">
+            <svg class="w-7 h-7 -rotate-90" viewBox="0 0 36 36">
+              <circle cx="18" cy="18" r="14" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3.4"></circle>
+              <circle id="hud-goal-ring" cx="18" cy="18" r="14" fill="none" stroke="var(--accent)" stroke-width="3.4" stroke-dasharray="88" stroke-dashoffset="88" stroke-linecap="round" style="stroke-dashoffset: 88;"></circle>
+            </svg>
+            <span id="hud-goal-pct" class="absolute text-[8px] font-mono-num font-extrabold text-slate-200">0</span>
+          </button>
+
+          <button id="btn-sound-toggle" class="w-8 h-8 rounded-full bg-slate-800/80 border border-white/10 flex items-center justify-center text-sm active:scale-90 transition" title="Toggle Sound &amp; Haptics">🔊</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= MAIN VIEWPORT ================= -->
+    <main class="flex-1 relative overflow-hidden flex flex-col">
+
+      <!-- 1. PLAY LOBBY TAB -->
+      <section id="view-play" class="scroll-area flex-1 px-3.5 py-3 space-y-3.5 hidden">
+        <!-- Hero Welcome & Neuro-Chest Progress Bar -->
+        <div class="glass-card p-3.5 relative overflow-hidden">
+          <div class="flex items-center justify-between">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-xs font-extrabold uppercase tracking-wider accent-text">⚡ NEUROBLITZ</span>
+                <span id="lobby-rank-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-slate-200 font-semibold">Bronze Spark</span>
+              </div>
+              <h1 class="text-lg font-black tracking-tight text-white mt-0.5">Ignite Flow-State Math</h1>
+            </div>
+            <!-- Mini Chest Meter Button -->
+            <button id="lobby-chest-btn" class="flex flex-col items-center bg-slate-900/90 border border-white/10 px-2.5 py-1.5 rounded-xl active:scale-95 transition">
+              <span id="lobby-chest-icon" class="text-xl leading-none">🎁</span>
+              <span id="lobby-chest-count" class="text-[10px] font-mono-num font-bold text-amber-300 mt-0.5">0/20</span>
+            </button>
+          </div>
+          <!-- Chest Fill Bar -->
+          <div class="mt-2.5">
+            <div class="flex justify-between text-[10px] text-slate-400 font-semibold mb-1">
+              <span>Next Neuro-Chest Drop</span>
+              <span id="lobby-chest-sub" class="text-amber-300 font-mono-num">20 solves left</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800/90 rounded-full overflow-hidden">
+              <div id="lobby-chest-bar" class="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Select Game Mode (4 Modes) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">1. Choose Game Mode</h2>
+            <span id="best-mode-stat" class="text-[11px] font-mono-num accent-text font-bold">Peak: 0 CPM</span>
+          </div>
+          <div id="mode-grid" class="grid grid-cols-2 gap-2">
+            <button data-mode="blitz" class="mode-card glass-card p-2.5 text-left border-2 transition active:scale-[0.98] accent-border accent-glow">
+              <div class="flex items-center justify-between">
+                <span class="text-base">⏱️</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300">+2.5s / 5x</span>
+              </div>
+              <div class="font-extrabold text-sm text-white mt-1">60s Blitz</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Time attack overdrive</div>
+            </button>
+
+            <button data-mode="survival" class="mode-card glass-card p-2.5 text-left border-2 border-transparent transition active:scale-[0.98]">
+              <div class="flex items-center justify-between">
+                <span class="text-base">❤️</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-rose-500/15 text-rose-300">3 Hearts</span>
+              </div>
+              <div class="font-extrabold text-sm text-white mt-1">Survival Fuse</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Shrinking timer fuse</div>
+            </button>
+
+            <button data-mode="sprint" class="mode-card glass-card p-2.5 text-left border-2 border-transparent transition active:scale-[0.98]">
+              <div class="flex items-center justify-between">
+                <span class="text-base">🏁</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300">20 Solves</span>
+              </div>
+              <div class="font-extrabold text-sm text-white mt-1">20-Sprint</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Pure ms/solve race</div>
+            </button>
+
+            <button data-mode="zen" class="mode-card glass-card p-2.5 text-left border-2 border-transparent transition active:scale-[0.98]">
+              <div class="flex items-center justify-between">
+                <span class="text-base">🧘</span>
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-500/15 text-purple-300">∞ Flow</span>
+              </div>
+              <div class="font-extrabold text-sm text-white mt-1">Endless Zen</div>
+              <div class="text-[11px] text-slate-400 leading-tight">Zero pressure drilling</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficulty Tiers -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">2. Difficulty Tier</h2>
+            <span id="diff-desc" class="text-[11px] text-slate-400">Scales live as your combo climbs</span>
+          </div>
+          <div id="diff-grid" class="grid grid-cols-4 gap-1.5">
+            <button data-diff="rookie" class="diff-btn py-2 px-1 rounded-xl text-xs font-bold bg-slate-900/90 border border-white/10 text-slate-300 transition">Rookie</button>
+            <button data-diff="speedster" class="diff-btn py-2 px-1 rounded-xl text-xs font-bold bg-slate-900/90 border border-white/10 text-slate-300 transition">Speedster</button>
+            <button data-diff="master" class="diff-btn py-2 px-1 rounded-xl text-xs font-bold bg-slate-900/90 border border-white/10 text-slate-300 transition">Master</button>
+            <button data-diff="adaptive" class="diff-btn py-2 px-1 rounded-xl text-xs font-black accent-bg transition">Adaptive⚡</button>
+          </div>
+        </div>
+
+        <!-- Math Categories -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h2 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">3. Math Matrix</h2>
+            <button id="btn-omni-mix" class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full accent-bg transition active:scale-95">
+              ✦ Omni-Mix (All)
+            </button>
+          </div>
+          <div id="cat-grid" class="grid grid-cols-2 gap-1.5">
+            <button data-cat="add" class="cat-btn flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-sm accent-text">+</span>
+              <div class="leading-tight">
+                <div class="text-xs font-bold text-white">Addition</div>
+                <div class="text-[10px] text-slate-400">Carries &amp; sums</div>
+              </div>
+            </button>
+            <button data-cat="sub" class="cat-btn flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-sm accent-text">−</span>
+              <div class="leading-tight">
+                <div class="text-xs font-bold text-white">Subtraction</div>
+                <div class="text-[10px] text-slate-400">Fast complements</div>
+              </div>
+            </button>
+            <button data-cat="mul" class="cat-btn flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-sm accent-text">×</span>
+              <div class="leading-tight">
+                <div class="text-xs font-bold text-white">Multiply</div>
+                <div class="text-[10px] text-slate-400">Up to 25×25 &amp; tricks</div>
+              </div>
+            </button>
+            <button data-cat="div" class="cat-btn flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-sm accent-text">÷</span>
+              <div class="leading-tight">
+                <div class="text-xs font-bold text-white">Division</div>
+                <div class="text-[10px] text-slate-400">Clean integer splits</div>
+              </div>
+            </button>
+            <button data-cat="pct" class="cat-btn flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-sm accent-text">%</span>
+              <div class="leading-tight">
+                <div class="text-xs font-bold text-white">Percentages</div>
+                <div class="text-[10px] text-slate-400">15%, 12.5%, ratios</div>
+              </div>
+            </button>
+            <button data-cat="pow" class="cat-btn flex items-center gap-2 p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-xs accent-text">x²/√</span>
+              <div class="leading-tight">
+                <div class="text-xs font-bold text-white">Powers &amp; Roots</div>
+                <div class="text-[10px] text-slate-400">30², 10³, exact √</div>
+              </div>
+            </button>
+            <button data-cat="alg" class="cat-btn col-span-2 flex items-center justify-between p-2 rounded-xl bg-slate-900/80 border border-white/10 text-left transition accent-border bg-slate-800/90">
+              <div class="flex items-center gap-2">
+                <span class="w-7 h-7 rounded-lg bg-white/5 flex items-center justify-center font-mono-num font-extrabold text-xs accent-text">? / .</span>
+                <div class="leading-tight">
+                  <div class="text-xs font-bold text-white">Decimals, Fractions &amp; Missing X</div>
+                  <div class="text-[10px] text-slate-400">0.25 × 64 • 3/4 of 160 • 14 × ? = 112</div>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-white/5 text-slate-300">PRO</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Flow Settings Row (Instant Auto-Submit Toggle) -->
+        <div class="glass-card px-3 py-2.5 flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>⚡ Instant Auto-Submit</span>
+              <span class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 font-extrabold">&lt;70ms</span>
+            </div>
+            <div class="text-[10px] text-slate-400">Fires immediately when typed digits match answer</div>
+          </div>
+          <button id="btn-autosubmit-toggle" class="w-11 h-6 rounded-full p-0.5 transition-colors duration-200 accent-bg flex items-center justify-end">
+            <span class="w-5 h-5 rounded-full bg-[#080B12] shadow transition-transform"></span>
+          </button>
+        </div>
+
+        <!-- Launch CTA -->
+        <div class="pt-1 pb-3">
+          <button id="btn-start-game" class="w-full py-3.5 rounded-2xl accent-bg font-black text-base tracking-wide uppercase pulse-cta active:scale-[0.98] transition flex items-center justify-center gap-2">
+            <span>⚡ LAUNCH NEUROBLITZ</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. ACTIVE ARENA OVERLAY VIEW (Covers play space during session) -->
+      <section id="view-arena" class="hidden flex-1 flex flex-col justify-between px-3 py-2 relative overflow-hidden">
+        <!-- Top Arena Bar: Back/Quit, Timer or Progress, Combo Multiplier -->
+        <div>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <button id="btn-quit-arena" class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-xs font-bold text-slate-300 active:scale-95">
+              ✕ End
+            </button>
+
+            <!-- Mode Dynamic Readout (Clock / Hearts / Sprint Counter) -->
+            <div id="arena-center-status" class="font-mono-num text-lg font-black text-white tracking-tight flex items-center gap-1.5">
+              60.0s
+            </div>
+
+            <!-- Live Combo Badge -->
+            <div id="arena-combo-pill" class="px-2.5 py-1 rounded-xl bg-slate-900 border border-white/15 font-mono-num text-xs font-extrabold text-slate-200 transition-all">
+              1x • 0🔥
+            </div>
+          </div>
+
+          <!-- Dual Progress / Shrinking Combo Fuse Bar -->
+          <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-white/5">
+            <div id="arena-fuse-bar" class="h-full accent-bg transition-none rounded-full" style="width: 100%"></div>
+          </div>
+          <div class="flex justify-between text-[10px] font-mono-num text-slate-400 mt-1 px-0.5">
+            <span id="arena-sub-left">SCORE: 0</span>
+            <span id="arena-sub-right">CPM: 0</span>
+          </div>
+        </div>
+
+        <!-- Center Problem Display & Answer Box -->
+        <div id="arena-stage" class="my-auto py-2 flex flex-col items-center justify-center relative">
+          <!-- Category Tag & Difficulty Indicator -->
+          <div class="flex items-center gap-2 mb-1.5">
+            <span id="arena-cat-tag" class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/5 text-slate-300">
+              MULTIPLY
+            </span>
+            <span id="arena-fever-tag" class="hidden text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">
+              🔥 8x FEVER OVERDRIVE
+            </span>
+          </div>
+
+          <!-- Big Crisp Problem Equation -->
+          <div id="arena-question" class="font-mono-num text-3xl sm:text-4xl font-black text-white text-center tracking-tight px-2 min-h-[48px] flex items-center justify-center">
+            48 + 76
+          </div>
+
+          <!-- Answer Input Box -->
+          <div id="arena-input-box" class="mt-2.5 w-full max-w-[270px] h-14 rounded-2xl bg-slate-900/95 border-2 border-white/15 flex items-center justify-center px-4 relative transition-all">
+            <span id="arena-answer-text" class="font-mono-num text-3xl font-black accent-text tracking-wider"></span>
+            <span id="arena-cursor" class="w-0.5 h-7 accent-bg animate-pulse ml-0.5"></span>
+            <!-- Optional Manual Enter Button when Auto-Submit is OFF -->
+            <button id="btn-manual-submit" class="hidden absolute right-2 px-2.5 py-1.5 rounded-xl accent-bg text-xs font-black">
+              GO ↵
+            </button>
+          </div>
+
+          <!-- Smart Speed-Math Micro-Tip Toast (Flashes on Skip or Wrong Answer) -->
+          <div id="arena-microtip" class="mt-2 min-h-[34px] w-full flex items-center justify-center">
+            <div id="arena-microtip-inner" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/30 text-[11px] text-amber-200 font-medium text-center leading-snug max-w-full">
+              💡 Tip: Split &amp; sum digits for ×11!
+            </div>
+          </div>
+        </div>
+
+        <!-- Custom Large Ergonomic Thumb Numpad -->
+        <div class="shrink-0 pb-1">
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-key="7" class="num-key h-12 sm:h-14 text-xl text-white">7</button>
+            <button data-key="8" class="num-key h-12 sm:h-14 text-xl text-white">8</button>
+            <button data-key="9" class="num-key h-12 sm:h-14 text-xl text-white">9</button>
+            <button data-key="BACK" class="num-key h-12 sm:h-14 text-base text-rose-300 bg-rose-950/30 border-rose-500/20">⌫</button>
+
+            <button data-key="4" class="num-key h-12 sm:h-14 text-xl text-white">4</button>
+            <button data-key="5" class="num-key h-12 sm:h-14 text-xl text-white">5</button>
+            <button data-key="6" class="num-key h-12 sm:h-14 text-xl text-white">6</button>
+            <button data-key="CLR" class="num-key h-12 sm:h-14 text-xs font-extrabold text-slate-300">CLR</button>
+
+            <button data-key="1" class="num-key h-12 sm:h-14 text-xl text-white">1</button>
+            <button data-key="2" class="num-key h-12 sm:h-14 text-xl text-white">2</button>
+            <button data-key="3" class="num-key h-12 sm:h-14 text-xl text-white">3</button>
+            <button data-key="SKIP" class="num-key h-12 sm:h-14 text-xs font-extrabold text-amber-300">SKIP</button>
+
+            <button data-key="SIGN" class="num-key h-12 sm:h-14 text-base text-slate-300">+/−</button>
+            <button data-key="0" class="num-key h-12 sm:h-14 text-xl text-white">0</button>
+            <button data-key="." class="num-key h-12 sm:h-14 text-xl text-slate-200">.</button>
+            <button data-key="ENTER" class="num-key h-12 sm:h-14 text-sm font-black accent-text border-white/20">↵</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. QUESTS, CHESTS & THEMES TAB -->
+      <section id="view-quests" class="hidden scroll-area flex-1 px-3.5 py-3 space-y-3.5">
+        <!-- Interactive Neuro-Chest Vault -->
+        <div class="glass-card p-4 text-center relative overflow-hidden">
+          <div class="flex items-center justify-between text-xs font-bold text-slate-400 mb-1">
+            <span>VARIABLE-RATIO LOOT</span>
+            <span id="vault-ready-badge" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-mono-num">0 Ready</span>
+          </div>
+          <div id="vault-chest-emoji" class="text-5xl my-2 inline-block transition-transform">🎁</div>
+          <h2 class="text-base font-black text-white">Neuro-Chest Drop</h2>
+          <p class="text-xs text-slate-400 mt-0.5">Every 20 solves unlocks a chest containing Bonus XP bursts, Streak Freeze Shields, or Neon Themes.</p>
+
+          <div class="mt-3">
+            <button id="btn-open-chest" class="w-full py-2.5 rounded-xl font-extrabold text-sm bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 shadow-lg disabled:opacity-40 transition active:scale-95">
+              Unlock Neuro-Chest (0 Ready)
+            </button>
+          </div>
+          <div id="chest-reward-banner" class="hidden mt-2.5 p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/30 text-xs font-bold text-emerald-300"></div>
+        </div>
+
+        <!-- Daily Quests (3 Auto-Generated Claimable Quests) -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">Daily Quests</h3>
+            <span id="quests-reset-label" class="text-[11px] text-slate-400 font-mono-num">Resets Midnight</span>
+          </div>
+          <div id="quests-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Unlockable AMOLED Neon Themes -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400">AMOLED Color Themes</h3>
+            <span class="text-[11px] text-slate-400">Win in Chests or Level Up</span>
+          </div>
+          <div id="themes-grid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+
+        <!-- Achievement Badges Grid -->
+        <div class="pb-3">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">Achievement Badges</h3>
+          <div id="badges-grid" class="grid grid-cols-3 gap-2"></div>
+        </div>
+      </section>
+
+      <!-- 4. STATS & WEAKNESS RADAR TAB -->
+      <section id="view-stats" class="hidden scroll-area flex-1 px-3.5 py-3 space-y-3.5">
+        <!-- Top KPI Cards -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="glass-card p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Lifetime</div>
+            <div id="stat-lifetime" class="font-mono-num text-lg font-black text-white mt-0.5">0</div>
+            <div class="text-[10px] text-slate-400">Solves</div>
+          </div>
+          <div class="glass-card p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Peak Speed</div>
+            <div id="stat-best-cpm" class="font-mono-num text-lg font-black accent-text mt-0.5">0</div>
+            <div class="text-[10px] text-slate-400">Best CPM</div>
+          </div>
+          <div class="glass-card p-2.5 text-center">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Max Streak</div>
+            <div id="stat-best-combo" class="font-mono-num text-lg font-black text-amber-400 mt-0.5">0</div>
+            <div class="text-[10px] text-slate-400">Live Combo</div>
+          </div>
+        </div>
+
+        <!-- Weakness Radar & 1-Tap Drill CTA -->
+        <div class="glass-card p-3.5 border border-rose-500/25">
+          <div class="flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-wider text-rose-400">🎯 WEAKNESS RADAR</span>
+            <span id="weakness-metric" class="text-[11px] font-mono-num text-slate-300">Analyzing...</span>
+          </div>
+          <div id="weakness-title" class="text-sm font-black text-white mt-1">Complete 5+ solves to detect bottleneck</div>
+          <p id="weakness-sub" class="text-xs text-slate-400 mt-0.5">NeuroBlitz tracks exact ms response latency and error rate across all 7 operations.</p>
+          <button id="btn-drill-weakness" class="mt-2.5 w-full py-2.5 rounded-xl accent-bg font-extrabold text-xs uppercase tracking-wider active:scale-95 transition">
+            ⚡ Drill My Weakest Skill Now
+          </button>
+        </div>
+
+        <!-- 7-Day Activity Bar Chart -->
+        <div class="glass-card p-3.5">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300">7-Day Neural Output</h3>
+            <span class="text-[10px] text-slate-400 font-mono-num">Goal: 50/day</span>
+          </div>
+          <div id="chart-7day" class="grid grid-cols-7 gap-1.5 items-end h-24 pt-2"></div>
+        </div>
+
+        <!-- Per-Category Accuracy & Speed Breakdown -->
+        <div class="glass-card p-3.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-2.5">Skill Matrix Breakdown</h3>
+          <div id="category-stats-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Reset Data Option (Safe custom confirmation) -->
+        <div class="pb-3 text-center">
+          <button id="btn-reset-data" class="text-[11px] text-slate-500 hover:text-rose-400 underline">
+            Reset All Local Progress
+          </button>
+        </div>
+      </section>
+
+      <!-- 5. ANDROID INSTALL & FULL PWA ZIP GENERATOR TAB -->
+      <section id="view-install" class="scroll-area flex-1 px-3.5 py-3 space-y-3.5">
+        <div class="glass-card p-4 relative overflow-hidden">
+          <div class="flex items-center gap-3">
+            <canvas id="install-icon-preview" width="64" height="64" class="w-14 h-14 rounded-2xl border border-white/15 shrink-0"></canvas>
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Android WebAPK Ready</span>
+              <h2 class="text-base font-black text-white mt-0.5">Install NeuroBlitz on Android</h2>
+              <p class="text-xs text-slate-400">100% offline capable, full-screen AMOLED display, zero browser bars.</p>
+            </div>
+          </div>
+
+          <!-- Option 1: Direct Native Install Prompt -->
+          <button id="btn-native-install" class="mt-3.5 w-full py-3 rounded-xl accent-bg font-black text-sm tracking-wide active:scale-95 transition flex items-center justify-center gap-2">
+            <span>📲 Install App Now (1-Tap)</span>
+          </button>
+
+          <!-- Option 2: Full Offline Android PWA Package (.zip) Generator -->
+          <button id="btn-download-pwa-zip" class="mt-2.5 w-full py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 font-extrabold text-xs text-white active:scale-95 transition flex items-center justify-center gap-2">
+            <span>📦 Download Full Android PWA Package (.zip)</span>
+          </button>
+
+          <div id="install-status-msg" class="mt-2.5 p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/30 text-xs text-cyan-200 leading-relaxed">⚙️ Packaging standalone index.html, manifest.json, offline sw.js, and 192px/512px PNG icons...</div>
+        </div>
+
+        <!-- Step-by-Step Guide for True Standalone Android Installation & Signed APK -->
+        <div class="glass-card p-3.5 space-y-2.5">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider accent-text">Method A: Instant Android Home-Screen WebAPK</h3>
+          <ol class="text-xs text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+            <li>Tap <strong class="text-white">Download Full Android PWA Package (.zip)</strong> above. It bundles <code class="text-cyan-300">index.html</code>, <code class="text-cyan-300">manifest.json</code>, offline <code class="text-cyan-300">sw.js</code>, and crisp <code class="text-cyan-300">192px &amp; 512px PNG</code> icons.</li>
+            <li>Drag &amp; drop that <code class="text-cyan-300">.zip</code> folder onto <strong class="text-white">app.netlify.com/drop</strong> or host on GitHub Pages (takes 15 seconds, free HTTPS URL).</li>
+            <li>Open your live HTTPS link in <strong class="text-white">Android Chrome</strong> and tap <strong class="text-white">"Install App"</strong> (or Chrome Menu <strong class="text-white">⋮ → Add to Home screen / Install app</strong>).</li>
+            <li>Android compiles a genuine <strong class="text-emerald-300">WebAPK</strong> in your App Drawer that runs edge-to-edge and works completely offline in Airplane Mode!</li>
+          </ol>
+        </div>
+
+        <div class="glass-card p-3.5 space-y-2 pb-4">
+          <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Method B: Generate a Native Signed Android .APK</h3>
+          <p class="text-xs text-slate-300 leading-relaxed">
+            Want a raw installable <code class="text-amber-300">.apk</code> or Google Play <code class="text-amber-300">.aab</code>? Paste your hosted Netlify/GitHub Pages URL into <strong class="text-white">PWABuilder.com</strong> → click <strong class="text-white">Package for Stores → Android → Download APK</strong>. Because our generated ZIP includes valid 512×512 icons, standalone manifest, and offline Service Worker, it passes 100% of PWABuilder checks out of the box!
+          </p>
+        </div>
+      </section>
+
+      <!-- ================= POST-ROUND "JUST ONE MORE ROUND" MODAL ================= -->
+      <div id="modal-gameover" class="hidden absolute inset-0 z-40 bg-[#05070C]/95 backdrop-blur-xl flex flex-col justify-between p-4 overflow-y-auto">
+        <div class="my-auto space-y-3.5">
+          <div class="text-center">
+            <span id="go-mode-badge" class="text-[10px] font-extrabold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/10 accent-text">SESSION COMPLETE</span>
+            <h2 id="go-headline" class="text-2xl font-black text-white mt-1">Neural Surge!</h2>
+          </div>
+
+          <!-- 4 Core Performance Metrics -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="glass-card p-3 text-center">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Speed (CPM)</div>
+              <div id="go-cpm" class="font-mono-num text-2xl font-black accent-text mt-0.5">0</div>
+              <div id="go-cpm-sub" class="text-[10px] text-slate-400">Calcs / Min</div>
+            </div>
+            <div class="glass-card p-3 text-center">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Accuracy</div>
+              <div id="go-acc" class="font-mono-num text-2xl font-black text-emerald-400 mt-0.5">100%</div>
+              <div id="go-solved-sub" class="text-[10px] text-slate-400">0 Solved</div>
+            </div>
+            <div class="glass-card p-3 text-center">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Best Combo</div>
+              <div id="go-combo" class="font-mono-num text-xl font-black text-amber-400 mt-0.5">0x</div>
+            </div>
+            <div class="glass-card p-3 text-center">
+              <div class="text-[10px] font-bold uppercase text-slate-400">Fastest Hit</div>
+              <div id="go-fastest" class="font-mono-num text-xl font-black text-purple-300 mt-0.5">0 ms</div>
+            </div>
+          </div>
+
+          <!-- Animated XP Gain Card -->
+          <div class="glass-card p-3">
+            <div class="flex items-center justify-between text-xs font-bold mb-1">
+              <span class="text-white">XP Earned</span>
+              <span id="go-xp-earned" class="font-mono-num accent-text font-black">+0 XP</span>
+            </div>
+            <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden">
+              <div id="go-xp-bar" class="h-full accent-bg transition-all duration-700" style="width: 20%"></div>
+            </div>
+          </div>
+
+          <!-- Zeigarnik / Near-Miss Psychological Micro-Nudge -->
+          <div class="p-3 rounded-2xl bg-gradient-to-r from-amber-500/15 via-rose-500/15 to-purple-500/15 border border-amber-400/35 text-center">
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">⚡ NEAR-MISS INSIGHT</div>
+            <p id="go-nudge" class="text-xs font-bold text-white mt-0.5 leading-snug">
+              So close! Just 2 solves away from your Personal Best!
+            </p>
+          </div>
+
+          <!-- Giant Pulsing PLAY AGAIN CTA -->
+          <div class="space-y-2 pt-1">
+            <button id="btn-play-again" class="w-full py-4 rounded-2xl accent-bg font-black text-base uppercase tracking-wider pulse-cta active:scale-95 transition">
+              🔥 PLAY AGAIN (1-TAP)
+            </button>
+            <button id="btn-back-lobby" class="w-full py-2.5 rounded-xl bg-slate-900 border border-white/10 font-bold text-xs text-slate-300 active:scale-95">
+              Change Mode / Categories
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Custom Toast / Confirmation Dialog (Zero browser alert/confirm) -->
+      <div id="toast-banner" class="pointer-events-none opacity-0 transition-opacity duration-200 absolute top-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-2 rounded-xl bg-slate-900/95 border border-white/20 text-xs font-bold text-white shadow-xl whitespace-nowrap">
+        Saved!
+      </div>
+    </main>
+
+    <!-- ================= BOTTOM TAB NAVIGATION ================= -->
+    <nav id="bottom-nav" class="safe-bottom bg-[#080B12]/95 backdrop-blur-md border-t border-white/10 px-2 pt-1.5 z-30 shrink-0">
+      <div class="grid grid-cols-4 gap-1">
+        <button data-tab="play" class="nav-tab flex flex-col items-center py-1.5 rounded-xl transition text-slate-400">
+          <span class="text-lg leading-none">⚡</span>
+          <span class="text-[10px] font-extrabold mt-1">Play</span>
+        </button>
+        <button data-tab="quests" class="nav-tab relative flex flex-col items-center py-1.5 rounded-xl transition text-slate-400">
+          <span class="text-lg leading-none">🎁</span>
+          <span class="text-[10px] font-bold mt-1">Quests</span>
+          <span id="nav-badge-quests" class="hidden absolute top-1 right-4 w-2 h-2 rounded-full bg-amber-400"></span>
+        </button>
+        <button data-tab="stats" class="nav-tab flex flex-col items-center py-1.5 rounded-xl transition text-slate-400">
+          <span class="text-lg leading-none">📊</span>
+          <span class="text-[10px] font-bold mt-1">Stats</span>
+        </button>
+        <button data-tab="install" class="nav-tab flex flex-col items-center py-1.5 rounded-xl transition accent-text">
+          <span class="text-lg leading-none">📲</span>
+          <span class="text-[10px] font-bold mt-1">Android</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ================= APPLICATION ENGINE ================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================================================
+         1. CONSTANTS, RANKS, THEMES, ACHIEVEMENTS & STORAGE SCHEMA
+         ========================================================================= */
+      const STORAGE_KEY = 'neuroblitz_v1_state';
+      const DAILY_GOAL_TARGET = 50;
+      const CHEST_INTERVAL = 20;
+
+      const RANKS = [
+        { minLvl: 1, name: 'Bronze Spark', short: 'SPARK' },
+        { minLvl: 4, name: 'Silver Calculator', short: 'CALC' },
+        { minLvl: 8, name: 'Gold Mentalist', short: 'MENTAL' },
+        { minLvl: 13, name: 'Diamond Abacus', short: 'ABACUS' },
+        { minLvl: 20, name: 'Grandmaster', short: 'G-MASTER' }
+      ];
+
+      const THEMES = [
+        { id: 'cyan', name: 'Cyber Cyan', hex: '#00F0FF', desc: 'Default AMOLED Neon' },
+        { id: 'emerald', name: 'Matrix Emerald', hex: '#00FF88', desc: 'Unlock via Chest / Lvl 3' },
+        { id: 'gold', name: 'Solar Gold', hex: '#FFC400', desc: 'Unlock via Chest / Lvl 6' },
+        { id: 'crimson', name: 'Crimson Overdrive', hex: '#FF2E63', desc: 'Unlock via Chest / Lvl 10' }
+      ];
+
+      const CATEGORIES_META = {
+        add: { name: 'Addition', sym: '+' },
+        sub: { name: 'Subtraction', sym: '−' },
+        mul: { name: 'Multiply', sym: '×' },
+        div: { name: 'Division', sym: '÷' },
+        pct: { name: 'Percentages', sym: '%' },
+        pow: { name: 'Powers & Roots', sym: 'x²/√' },
+        alg: { name: 'Decimals & Missing X', sym: '?/.' }
+      };
+
+      const ACHIEVEMENTS = [
+        { id: 'first_blood', icon: '⚡', title: 'First Spark', desc: 'Solve 10 problems', check: s => s.lifetimeSolves >= 10 },
+        { id: 'combo_15', icon: '🔥', title: 'Fever State', desc: 'Hit a 15x live combo', check: s => s.bestCombo >= 15 },
+        { id: 'cpm_40', icon: '🚀', title: 'Supersonic', desc: 'Reach 40+ CPM in a round', check: s => s.bestCPM >= 40 },
+        { id: 'daily_50', icon: '🎯', title: 'Daily 50 Club', desc: 'Hit 50 solves in a day', check: s => getTodayCount(s) >= 50 },
+        { id: 'centurion', icon: '💯', title: 'Centurion', desc: '250 lifetime solves', check: s => s.lifetimeSolves >= 250 },
+        { id: 'streak_3', icon: '🛡️', title: 'Habit Locked', desc: '3-day flame streak', check: s => s.dailyStreak >= 3 }
+      ];
+
+      function getTodayISO() {
+        const d = new Date();
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function getYesterdayISO() {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function createDefaultState() {
+        const catStats = {};
+        Object.keys(CATEGORIES_META).forEach(k => {
+          catStats[k] = { attempts: 0, correct: 0, totalMs: 0 };
+        });
+        return {
+          xp: 0,
+          level: 1,
+          soundOn: true,
+          autoSubmit: true,
+          theme: 'cyan',
+          unlockedThemes: ['cyan'],
+          selectedMode: 'blitz',
+          selectedDiff: 'adaptive',
+          selectedCats: ['add', 'sub', 'mul', 'div', 'pct', 'pow', 'alg'],
+          dailyStreak: 0,
+          lastActiveDate: null,
+          shields: 1,
+          chestProgress: 0,
+          chestsReady: 0,
+          lifetimeSolves: 0,
+          bestCPM: 0,
+          bestCombo: 0,
+          bestBlitzScore: 0,
+          fastestMs: null,
+          history7: {},
+          catStats: catStats,
+          dailyQuestsDate: null,
+          dailyQuests: []
+        };
+      }
+
+      let state = loadState();
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return createDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          const merged = Object.assign({}, def, parsed);
+          merged.catStats = Object.assign({}, def.catStats, parsed.catStats || {});
+          return merged;
+        } catch (e) {
+          return createDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {
+          /* ignore quota errors */
+        }
+      }
+
+      function getTodayCount(s = state) {
+        return s.history7[getTodayISO()] || 0;
+      }
+
+      /* Verify Daily Streak & Streak Freeze Shield Loss-Aversion Logic */
+      function checkDailyStreakRollover() {
+        const today = getTodayISO();
+        const yesterday = getYesterdayISO();
+        if (state.lastActiveDate && state.lastActiveDate !== today && state.lastActiveDate !== yesterday) {
+          // Missed at least one full day! Check if a Streak Freeze Shield can save it
+          if (state.dailyStreak > 0 && state.shields > 0) {
+            state.shields -= 1;
+            state.lastActiveDate = yesterday; // Protected!
+            saveState();
+            setTimeout(() => showToast('🛡️ Streak Freeze Shield saved your ' + state.dailyStreak + '-day streak!'), 600);
+          } else if (state.dailyStreak > 0) {
+            state.dailyStreak = 0;
+            saveState();
+          }
+        }
+        ensureDailyQuests();
+      }
+
+      function ensureDailyQuests() {
+        const today = getTodayISO();
+        if (state.dailyQuestsDate === today && state.dailyQuests.length === 3) return;
+        state.dailyQuestsDate = today;
+        state.dailyQuests = [
+          { id: 'q_solves', title: 'Solve 35 Mental Problems', target: 35, progress: 0, xp: 120, claimed: false },
+          { id: 'q_combo', title: 'Reach a 12x Live Combo', target: 12, progress: 0, xp: 150, claimed: false },
+          { id: 'q_pct_mul', title: 'Ace 15 Multiply or % Hits', target: 15, progress: 0, xp: 130, claimed: false }
+        ];
+        saveState();
+      }
+
+      /* =========================================================================
+         2. PROCEDURAL WEB AUDIO SYNTHESIZER & ANDROID HAPTICS
+         ========================================================================= */
+      let audioCtx = null;
+      // Ascending C Major Pentatonic / Lydian frequencies for intense combo momentum
+      const COMBO_SCALE = [
+        261.63, 293.66, 329.63, 392.00, 440.00,
+        523.25, 587.33, 659.25, 783.99, 880.00,
+        1046.50, 1174.66, 1318.51, 1567.98
+      ];
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function vibrate(pattern) {
+        if (!state.soundOn) return;
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      function playHitTone(comboCount) {
+        if (!state.soundOn) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const idx = Math.min(Math.max(0, comboCount - 1), COMBO_SCALE.length - 1);
+          const freq = COMBO_SCALE[idx];
+
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = comboCount >= 10 ? 'triangle' : 'sine';
+          osc.frequency.setValueAtTime(freq, now);
+          osc.frequency.exponentialRampToValueAtTime(freq * 1.03, now + 0.09);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.18, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.15);
+        } catch (e) {}
+      }
+
+      function playErrorTone() {
+        if (!state.soundOn) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.linearRampToValueAtTime(92, now + 0.18);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.21);
+        } catch (e) {}
+      }
+
+      function playCelebrationChord() {
+        if (!state.soundOn) return;
+        try {
+          initAudio();
+          if (!audioCtx) return;
+          const notes = [523.25, 659.25, 783.99, 1046.5];
+          notes.forEach((f, i) => {
+            const now = audioCtx.currentTime + i * 0.055;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(f, now);
+            gain.gain.setValueAtTime(0.001, now);
+            gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now);
+            osc.stop(now + 0.36);
+          });
+        } catch (e) {}
+      }
+
+      /* =========================================================================
+         3. SMART MATH GENERATOR + SPEED-MATH MICRO-TIPS ENGINE
+         ========================================================================= */
+      function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function pick(arr) {
+        return arr[Math.floor(Math.random() * arr.length)];
+      }
+
+      function getEffectiveTier(liveCombo) {
+        if (state.selectedDiff === 'rookie') return 1;
+        if (state.selectedDiff === 'speedster') return 2;
+        if (state.selectedDiff === 'master') return 3;
+        // Adaptive scales automatically with live combo!
+        if (liveCombo >= 14) return 3;
+        if (liveCombo >= 6) return 2;
+        return 1;
+      }
+
+      function generateProblem(liveCombo) {
+        const tier = getEffectiveTier(liveCombo);
+        const pool = state.selectedCats.length > 0 ? state.selectedCats : Object.keys(CATEGORIES_META);
+        const cat = pick(pool);
+
+        let q = '';
+        let ans = 0;
+        let tip = '';
+
+        if (cat === 'add') {
+          let a, b;
+          if (tier === 1) {
+            a = randInt(12, 59);
+            b = randInt(14, 59);
+          } else if (tier === 2) {
+            a = randInt(38, 165);
+            b = randInt(29, 148);
+          } else {
+            a = randInt(145, 580);
+            b = randInt(128, 495);
+          }
+          ans = a + b;
+          q = `${a} + ${b}`;
+          const roundB = Math.ceil(b / 10) * 10;
+          const diff = roundB - b;
+          tip = diff > 0 && diff <= 4
+            ? `Round & adjust: ${a} + ${roundB} − ${diff} = ${ans}`
+            : `Left-to-right addition: add tens/hundreds first, then units = ${ans}`;
+        }
+
+        else if (cat === 'sub') {
+          let a, b;
+          if (tier === 1) {
+            a = randInt(35, 99);
+            b = randInt(12, a - 8);
+          } else if (tier === 2) {
+            a = pick([100, 200, randInt(110, 260)]);
+            b = randInt(28, a - 19);
+          } else {
+            a = pick([500, 1000, randInt(310, 890)]);
+            b = randInt(118, a - 45);
+          }
+          ans = a - b;
+          q = `${a} − ${b}`;
+          const nextTen = Math.ceil(b / 10) * 10;
+          const addBack = nextTen - b;
+          tip = `Complement jump: ${a} − ${nextTen} + ${addBack} = ${ans}`;
+        }
+
+        else if (cat === 'mul') {
+          const patternRoll = Math.random();
+          if (tier >= 2 && patternRoll < 0.22) {
+            // x11 speed pattern
+            const n = tier === 2 ? randInt(12, 62) : randInt(24, 96);
+            aMul11: {
+              ans = n * 11;
+              q = `${n} × 11`;
+              tip = `×11 trick: split ${n}'s digits & put their sum in the middle → ${ans}`;
+            }
+          } else if (tier >= 2 && patternRoll < 0.4) {
+            // x25 or x5 pattern
+            const mult = pick([5, 25]);
+            const n = mult === 25 ? randInt(8, 36) * (tier === 2 ? 2 : 1) : randInt(14, 88);
+            ans = n * mult;
+            q = `${n} × ${mult}`;
+            tip = mult === 25
+              ? `×25 shortcut: (${n} ÷ 4) × 100 = ${ans}`
+              : `×5 shortcut: half of ${n} (${n / 2}) × 10 = ${ans}`;
+          } else if (tier === 3 && patternRoll < 0.55) {
+            // x99 or 2-digit tables up to 25x25
+            if (Math.random() < 0.4) {
+              const n = randInt(12, 45);
+              ans = n * 99;
+              q = `${n} × 99`;
+              tip = `×99 shortcut: ${n} × 100 − ${n} = ${ans}`;
+            } else {
+              const a = randInt(12, 25);
+              const b = randInt(12, 25);
+              ans = a * b;
+              q = `${a} × ${b}`;
+              tip = `Split factors: ${a}×${Math.floor(b / 10) * 10} + ${a}×${b % 10} = ${ans}`;
+            }
+          } else {
+            const a = tier === 1 ? randInt(4, 12) : tier === 2 ? randInt(12, 39) : randInt(24, 87);
+            const b = tier === 1 ? randInt(4, 12) : randInt(4, 9);
+            ans = a * b;
+            q = `${a} × ${b}`;
+            tip = a > 12
+              ? `Distribute: (${Math.floor(a / 10) * 10} × ${b}) + (${a % 10} × ${b}) = ${ans}`
+              : `Anchor from ${a} × 10 = ${a * 10} → ${ans}`;
+          }
+        }
+
+        else if (cat === 'div') {
+          let divisor, quotient;
+          if (tier === 1) {
+            divisor = randInt(3, 9);
+            quotient = randInt(4, 14);
+          } else if (tier === 2) {
+            divisor = randInt(6, 16);
+            quotient = randInt(7, 24);
+          } else {
+            divisor = randInt(8, 24);
+            quotient = randInt(12, 38);
+          }
+          const dividend = divisor * quotient;
+          ans = quotient;
+          q = `${dividend} ÷ ${divisor}`;
+          tip = `Reverse multiply: ${divisor} × ${quotient} = ${dividend}`;
+        }
+
+        else if (cat === 'pct') {
+          const variant = Math.random();
+          if (variant < 0.25 && tier >= 2) {
+            // "What % of B is A?"
+            const pctChoice = pick([10, 20, 25, 40, 50, 75, 12.5]);
+            const base = pctChoice === 12.5 ? pick([32, 64, 80, 160]) : pick([40, 60, 80, 120, 160, 200]);
+            const part = (pctChoice / 100) * base;
+            ans = pctChoice;
+            q = `${part} is ?% of ${base}`;
+            tip = `Fraction ratio: ${part}/${base} = ${ans}%`;
+          } else if (variant < 0.5 && tier >= 2) {
+            // Special fractional percentages: 12.5% (1/8), 37.5% (3/8), 25% (1/4)
+            const map = [
+              { p: 12.5, num: 1, den: 8 },
+              { p: 25, num: 1, den: 4 },
+              { p: 75, num: 3, den: 4 }
+            ];
+            const item = pick(map);
+            const mult = randInt(3, tier === 3 ? 24 : 12);
+            const base = item.den * mult;
+            ans = item.num * mult;
+            q = `${item.p}% of ${base}`;
+            tip = `${item.p}% = ${item.num}/${item.den} → ${base} ÷ ${item.den} × ${item.num} = ${ans}`;
+          } else {
+            const p = tier === 1 ? pick([10, 20, 25, 50]) : pick([15, 30, 35, 45, 60, 85]);
+            const base = tier === 1 ? pick([40, 60, 80, 120, 200]) : pick([60, 80, 120, 140, 180, 240, 320]);
+            ans = Number(((p * base) / 100).toFixed(2));
+            q = `${p}% of ${base}`;
+            tip = p === 15
+              ? `15% trick: 10% (${base * 0.1}) + half of that (${base * 0.05}) = ${ans}`
+              : `Swap/split: 10% is ${base / 10}, scale to ${p}% = ${ans}`;
+          }
+        }
+
+        else if (cat === 'pow') {
+          const modeRoll = Math.random();
+          if (modeRoll < 0.5) {
+            // Squares up to 30^2
+            const n = tier === 1 ? randInt(4, 14) : tier === 2 ? randInt(12, 22) : randInt(16, 30);
+            ans = n * n;
+            q = `${n}²`;
+            tip = n % 10 === 5
+              ? `Ends-in-5 square: ${Math.floor(n / 10)}×${Math.floor(n / 10) + 1} then append 25 → ${ans}`
+              : `(a+b)² shortcut near ${Math.round(n / 10) * 10}: ${n}² = ${ans}`;
+          } else if (modeRoll < 0.72) {
+            // Cubes up to 10^3
+            const n = tier === 1 ? randInt(2, 5) : tier === 2 ? randInt(3, 8) : randInt(4, 10);
+            ans = n * n * n;
+            q = `${n}³`;
+            tip = `Cube memorization anchor: ${n} × ${n} × ${n} = ${ans}`;
+          } else {
+            // Exact Square Roots
+            const root = tier === 1 ? randInt(5, 14) : tier === 2 ? randInt(11, 22) : randInt(14, 30);
+            const sq = root * root;
+            ans = root;
+            q = `√${sq}`;
+            tip = `Estimate 10s band & match last digit: ${root}² = ${sq}`;
+          }
+        }
+
+        else {
+          // 'alg' -> Decimals, Fractions & Missing X
+          const sub = randInt(1, 3);
+          if (sub === 1) {
+            // Decimal multiply e.g. 0.25 * 64, 0.5 * 86, 1.5 * 36
+            const decs = [
+              { d: 0.25, label: '1/4', factor: 4, mult: 1 },
+              { d: 0.5, label: '1/2', factor: 2, mult: 1 },
+              { d: 0.75, label: '3/4', factor: 4, mult: 3 },
+              { d: 1.5, label: '3/2', factor: 2, mult: 3 }
+            ];
+            const item = pick(decs);
+            const k = randInt(4, tier === 3 ? 32 : 18);
+            const base = k * item.factor;
+            ans = k * item.mult;
+            q = `${item.d} × ${base}`;
+            tip = `Convert decimal ${item.d} → ${item.label} of ${base} = ${ans}`;
+          } else if (sub === 2) {
+            // Fraction of integer e.g. 3/4 of 160, 2/5 of 125
+            const fracs = [
+              { n: 3, d: 4 },
+              { n: 2, d: 5 },
+              { n: 3, d: 5 },
+              { n: 5, d: 8 }
+            ];
+            const f = pick(fracs);
+            const k = randInt(4, tier === 3 ? 30 : 16);
+            const base = f.d * k;
+            ans = f.n * k;
+            q = `${f.n}/${f.d} of ${base}`;
+            tip = `Divide first, multiply second: (${base} ÷ ${f.d}) × ${f.n} = ${ans}`;
+          } else {
+            // Missing X: "14 × ? = 112" or "? − 47 = 89"
+            if (Math.random() < 0.5) {
+              const a = tier === 1 ? randInt(4, 11) : randInt(7, 18);
+              const x = tier === 1 ? randInt(4, 12) : randInt(6, 19);
+              q = `${a} × ? = ${a * x}`;
+              ans = x;
+              tip = `Isolate ?: ${a * x} ÷ ${a} = ${ans}`;
+            } else {
+              const b = randInt(19, tier === 3 ? 145 : 68);
+              const res = randInt(24, tier === 3 ? 185 : 92);
+              q = `? − ${b} = ${res}`;
+              ans = b + res;
+              tip = `Inverse addition: ${res} + ${b} = ${ans}`;
+            }
+          }
+        }
+
+        return { cat, q, ans, tip };
+      }
+
+      /* =========================================================================
+         4. ACTIVE GAMEPLAY ENGINE & FLOW-STATE INPUT
+         ========================================================================= */
+      let game = {
+        active: false,
+        mode: 'blitz',
+        startTime: 0,
+        questionStartTime: 0,
+        timeLeftMs: 60000,
+        hearts: 3,
+        fuseMaxMs: 6500,
+        fuseLeftMs: 6500,
+        comboFuseMs: 4200,
+        sprintTarget: 20,
+        solved: 0,
+        attempts: 0,
+        combo: 0,
+        maxCombo: 0,
+        score: 0,
+        fastestMs: Infinity,
+        currentProblem: null,
+        typed: '',
+        rafId: null,
+        lastTick: 0,
+        lockInput: false
+      };
+
+      const elAppShell = document.getElementById('app-shell');
+      const elViewPlay = document.getElementById('view-play');
+      const elViewArena = document.getElementById('view-arena');
+      const elViewQuests = document.getElementById('view-quests');
+      const elViewStats = document.getElementById('view-stats');
+      const elViewInstall = document.getElementById('view-install');
+      const elBottomNav = document.getElementById('bottom-nav');
+
+      const elArenaCenter = document.getElementById('arena-center-status');
+      const elArenaCombo = document.getElementById('arena-combo-pill');
+      const elArenaFuse = document.getElementById('arena-fuse-bar');
+      const elArenaSubLeft = document.getElementById('arena-sub-left');
+      const elArenaSubRight = document.getElementById('arena-sub-right');
+      const elArenaCatTag = document.getElementById('arena-cat-tag');
+      const elArenaFeverTag = document.getElementById('arena-fever-tag');
+      const elArenaQuestion = document.getElementById('arena-question');
+      const elArenaInputBox = document.getElementById('arena-input-box');
+      const elArenaAnswerText = document.getElementById('arena-answer-text');
+      const elArenaMicrotip = document.getElementById('arena-microtip-inner');
+      const elBtnManualSubmit = document.getElementById('btn-manual-submit');
+
+      function getComboMultiplier(combo) {
+        if (combo >= 10) return 8;
+        if (combo >= 6) return 4;
+        if (combo >= 3) return 2;
+        return 1;
+      }
+
+      function startGameSession(overrideCats) {
+        initAudio();
+        if (Array.isArray(overrideCats) && overrideCats.length > 0) {
+          state.selectedCats = overrideCats;
+          saveState();
+          renderLobbySelections();
+        }
+
+        game.active = true;
+        game.mode = state.selectedMode;
+        game.startTime = performance.now();
+        game.timeLeftMs = 60000;
+        game.hearts = 3;
+        game.fuseMaxMs = 7000;
+        game.fuseLeftMs = 7000;
+        game.comboFuseMs = 4500;
+        game.solved = 0;
+        game.attempts = 0;
+        game.combo = 0;
+        game.maxCombo = 0;
+        game.score = 0;
+        game.fastestMs = Infinity;
+        game.typed = '';
+        game.lockInput = false;
+
+        // Show Arena, Hide Bottom Nav for distraction-free ergonomics
+        elViewPlay.classList.add('hidden');
+        elViewQuests.classList.add('hidden');
+        elViewStats.classList.add('hidden');
+        elViewInstall.classList.add('hidden');
+        elBottomNav.classList.add('hidden');
+        document.getElementById('modal-gameover').classList.add('hidden');
+        elViewArena.classList.remove('hidden');
+
+        elBtnManualSubmit.classList.toggle('hidden', state.autoSubmit);
+        elArenaMicrotip.classList.add('hidden');
+        updateFeverVisuals();
+        loadNextProblem();
+
+        if (game.rafId) cancelAnimationFrame(game.rafId);
+        game.lastTick = performance.now();
+        game.rafId = requestAnimationFrame(arenaLoop);
+      }
+
+      function loadNextProblem() {
+        game.currentProblem = generateProblem(game.combo);
+        game.typed = '';
+        game.questionStartTime = performance.now();
+        // Survival fuse shrinks every 5 solves down to 2.6s floor
+        const speedSteps = Math.floor(game.solved / 5);
+        game.fuseMaxMs = Math.max(2600, 7200 - speedSteps * 550);
+        game.fuseLeftMs = game.fuseMaxMs;
+        game.comboFuseMs = 4500;
+
+        elArenaCatTag.textContent = CATEGORIES_META[game.currentProblem.cat].name.toUpperCase();
+        elArenaQuestion.textContent = game.currentProblem.q;
+        elArenaAnswerText.textContent = '';
+        updateArenaHeader();
+      }
+
+      function updateFeverVisuals() {
+        const isFever = game.active && game.combo >= 10;
+        elAppShell.classList.toggle('fever-active', isFever);
+        elArenaFeverTag.classList.toggle('hidden', !isFever);
+      }
+
+      function getLiveCPM() {
+        const elapsedMin = Math.max(0.05, (performance.now() - game.startTime) / 60000);
+        return Math.round(game.solved / elapsedMin);
+      }
+
+      function updateArenaHeader() {
+        const mult = getComboMultiplier(game.combo);
+        elArenaCombo.textContent = `${mult}x • ${game.combo}🔥`;
+        if (mult >= 8) {
+          elArenaCombo.className = 'px-2.5 py-1 rounded-xl bg-amber-500/20 border border-amber-400 font-mono-num text-xs font-black text-amber-300';
+        } else if (mult >= 2) {
+          elArenaCombo.className = 'px-2.5 py-1 rounded-xl bg-cyan-500/15 border border-cyan-400/50 font-mono-num text-xs font-extrabold accent-text';
+        } else {
+          elArenaCombo.className = 'px-2.5 py-1 rounded-xl bg-slate-900 border border-white/15 font-mono-num text-xs font-extrabold text-slate-300';
+        }
+
+        elArenaSubLeft.textContent = `SOLVED: ${game.solved}`;
+        elArenaSubRight.textContent = `CPM: ${getLiveCPM()}`;
+
+        if (game.mode === 'blitz') {
+          elArenaCenter.textContent = (Math.max(0, game.timeLeftMs) / 1000).toFixed(1) + 's';
+          elArenaFuse.style.width = Math.min(100, (game.timeLeftMs / 60000) * 100) + '%';
+        } else if (game.mode === 'survival') {
+          elArenaCenter.textContent = '❤️'.repeat(game.hearts) + '🖤'.repeat(Math.max(0, 3 - game.hearts));
+          elArenaFuse.style.width = Math.max(0, (game.fuseLeftMs / game.fuseMaxMs) * 100) + '%';
+        } else if (game.mode === 'sprint') {
+          const elapsed = ((performance.now() - game.startTime) / 1000).toFixed(1);
+          elArenaCenter.textContent = `${game.solved}/${game.sprintTarget} • ${elapsed}s`;
+          elArenaFuse.style.width = ((game.solved / game.sprintTarget) * 100) + '%';
+        } else {
+          // Endless Zen shows Combo Fuse decay
+          elArenaCenter.textContent = `🧘 ZEN • ${game.solved}`;
+          elArenaFuse.style.width = game.combo > 0 ? Math.max(0, (game.comboFuseMs / 4500) * 100) + '%' : '100%';
+        }
+      }
+
+      function arenaLoop(now) {
+        if (!game.active) return;
+        const dt = now - game.lastTick;
+        game.lastTick = now;
+
+        if (game.mode === 'blitz') {
+          game.timeLeftMs -= dt;
+          if (game.timeLeftMs <= 0) {
+            game.timeLeftMs = 0;
+            updateArenaHeader();
+            endGameSession('TIME UP!');
+            return;
+          }
+        } else if (game.mode === 'survival') {
+          game.fuseLeftMs -= dt;
+          if (game.fuseLeftMs <= 0) {
+            handleMiss(true);
+            if (!game.active) return;
+          }
+        }
+
+        // Live combo fuse decay (keeps player in high-tempo flow)
+        if (game.combo > 0) {
+          game.comboFuseMs -= dt;
+          if (game.comboFuseMs <= 0 && game.mode === 'zen') {
+            game.combo = 0;
+            updateFeverVisuals();
+          }
+        }
+
+        updateArenaHeader();
+        game.rafId = requestAnimationFrame(arenaLoop);
+      }
+
+      function spawnXPParticle(text) {
+        const stage = document.getElementById('arena-stage');
+        const span = document.createElement('span');
+        span.className = 'xp-particle font-mono-num';
+        span.textContent = text;
+        span.style.left = (42 + Math.random() * 18) + '%';
+        span.style.top = '44%';
+        stage.appendChild(span);
+        setTimeout(() => span.remove(), 700);
+      }
+
+      function handleKeyInput(key) {
+        if (!game.active || game.lockInput) return;
+
+        if (key === 'BACK') {
+          game.typed = game.typed.slice(0, -1);
+        } else if (key === 'CLR') {
+          game.typed = '';
+        } else if (key === 'SIGN') {
+          if (game.typed.startsWith('-')) game.typed = game.typed.slice(1);
+          else game.typed = '-' + game.typed;
+        } else if (key === 'SKIP') {
+          handleMiss(false, true);
+          return;
+        } else if (key === 'ENTER') {
+          submitTypedAnswer();
+          return;
+        } else if (key === '.') {
+          if (!game.typed.includes('.')) {
+            game.typed = game.typed === '' || game.typed === '-' ? game.typed + '0.' : game.typed + '.';
+          }
+        } else if (/^\d$/.test(key)) {
+          if (game.typed.length < 8) {
+            game.typed += key;
+          }
+        }
+
+        elArenaAnswerText.textContent = game.typed;
+        vibrate(8);
+
+        // INSTANT AUTO-SUBMIT (<70ms zero-Enter flow state)
+        if (state.autoSubmit && game.typed !== '' && game.typed !== '-' && !game.typed.endsWith('.')) {
+          const numericVal = Number(game.typed);
+          if (!Number.isNaN(numericVal) && Math.abs(numericVal - game.currentProblem.ans) < 1e-6) {
+            // Double check exact string match for decimals like 12.5 so "12.5" triggers immediately
+            triggerCorrectHit();
+          }
+        }
+      }
+
+      function submitTypedAnswer() {
+        if (game.typed === '' || game.typed === '-') return;
+        const numericVal = Number(game.typed);
+        if (!Number.isNaN(numericVal) && Math.abs(numericVal - game.currentProblem.ans) < 1e-6) {
+          triggerCorrectHit();
+        } else {
+          handleMiss(false, false);
+        }
+      }
+
+      function triggerCorrectHit() {
+        game.lockInput = true;
+        const solveMs = Math.max(80, Math.round(performance.now() - game.questionStartTime));
+        if (solveMs < game.fastestMs) game.fastestMs = solveMs;
+
+        game.solved += 1;
+        game.attempts += 1;
+        game.combo += 1;
+        if (game.combo > game.maxCombo) game.maxCombo = game.combo;
+
+        const mult = getComboMultiplier(game.combo);
+        const xpGain = 5 + mult * 2;
+        game.score += xpGain;
+
+        // Blitz Bonus Time every 5x combo!
+        let bonusTag = `+${xpGain} XP`;
+        if (game.mode === 'blitz' && game.combo % 5 === 0) {
+          game.timeLeftMs = Math.min(75000, game.timeLeftMs + 2500);
+          bonusTag = `⚡ +2.5s!`;
+        }
+
+        // Record Category Analytics & Daily Progress
+        const cat = game.currentProblem.cat;
+        state.catStats[cat].attempts += 1;
+        state.catStats[cat].correct += 1;
+        state.catStats[cat].totalMs += solveMs;
+
+        recordGlobalSolve(cat, solveMs, xpGain);
+
+        // Audio + Haptic + Visual Pop
+        playHitTone(game.combo);
+        vibrate(game.combo >= 10 ? [15, 20, 15] : 14);
+        elArenaInputBox.classList.remove('pop-hit');
+        void elArenaInputBox.offsetWidth;
+        elArenaInputBox.classList.add('pop-hit');
+        elArenaMicrotip.classList.add('hidden');
+        spawnXPParticle(bonusTag);
+        updateFeverVisuals();
+        updateTopHUD();
+
+        // Check 20-Sprint Victory
+        if (game.mode === 'sprint' && game.solved >= game.sprintTarget) {
+          game.lockInput = false;
+          endGameSession('20-SPRINT COMPLETE!');
+          return;
+        }
+
+        // Ultra-fast <55ms transition to next problem
+        setTimeout(() => {
+          game.lockInput = false;
+          if (game.active) loadNextProblem();
+        }, 48);
+      }
+
+      function handleMiss(fromTimeout, isSkip) {
+        game.attempts += 1;
+        game.combo = 0;
+        updateFeverVisuals();
+
+        const cat = game.currentProblem.cat;
+        const elapsed = Math.min(12000, Math.round(performance.now() - game.questionStartTime));
+        state.catStats[cat].attempts += 1;
+        state.catStats[cat].totalMs += elapsed;
+        saveState();
+
+        playErrorTone();
+        vibrate([35, 30, 35]);
+
+        elArenaInputBox.classList.remove('shake-err');
+        void elArenaInputBox.offsetWidth;
+        elArenaInputBox.classList.add('shake-err');
+
+        // Flash Smart Speed-Math Micro-Tip!
+        const prefix = fromTimeout ? '⏰ Fuse blown!' : isSkip ? `⏭️ Ans: ${game.currentProblem.ans}.` : `✕ Ans: ${game.currentProblem.ans}.`;
+        elArenaMicrotip.textContent = `💡 ${prefix} ${game.currentProblem.tip}`;
+        elArenaMicrotip.classList.remove('hidden');
+
+        if (game.mode === 'survival') {
+          game.hearts -= 1;
+          if (game.hearts <= 0) {
+            updateArenaHeader();
+            setTimeout(() => endGameSession('OUT OF HEARTS!'), 260);
+            return;
+          }
+          loadNextProblem();
+        } else if (isSkip || fromTimeout) {
+          loadNextProblem();
+        } else {
+          // Clear wrong input so user can immediately re-type
+          game.typed = '';
+          elArenaAnswerText.textContent = '';
+        }
+        updateArenaHeader();
+      }
+
+      function recordGlobalSolve(cat, solveMs, xpGain) {
+        const today = getTodayISO();
+        const yesterday = getYesterdayISO();
+
+        // Update Daily Flame Streak on first solve of the day
+        if (state.lastActiveDate !== today) {
+          if (state.lastActiveDate === yesterday) {
+            state.dailyStreak += 1;
+          } else {
+            state.dailyStreak = Math.max(1, state.dailyStreak + 1);
+          }
+          state.lastActiveDate = today;
+        }
+
+        state.history7[today] = (state.history7[today] || 0) + 1;
+        state.lifetimeSolves += 1;
+        if (game.combo > state.bestCombo) state.bestCombo = game.combo;
+        if (state.fastestMs === null || solveMs < state.fastestMs) state.fastestMs = solveMs;
+
+        // Variable-Ratio Neuro-Chest Meter
+        state.chestProgress += 1;
+        if (state.chestProgress >= CHEST_INTERVAL) {
+          state.chestProgress -= CHEST_INTERVAL;
+          state.chestsReady += 1;
+          showToast('🎁 Neuro-Chest Ready in Quests Tab!');
+        }
+
+        // Add XP & Check Level Up
+        addXP(xpGain);
+
+        // Update Daily Quests
+        state.dailyQuests.forEach(q => {
+          if (q.claimed) return;
+          if (q.id === 'q_solves') q.progress = Math.min(q.target, q.progress + 1);
+          if (q.id === 'q_combo') q.progress = Math.min(q.target, Math.max(q.progress, game.combo));
+          if (q.id === 'q_pct_mul' && (cat === 'mul' || cat === 'pct')) {
+            q.progress = Math.min(q.target, q.progress + 1);
+          }
+        });
+
+        saveState();
+      }
+
+      function getXPForNextLevel(lvl) {
+        return 160 + (lvl - 1) * 75;
+      }
+
+      function addXP(amount) {
+        state.xp += amount;
+        let needed = getXPForNextLevel(state.level);
+        while (state.xp >= needed) {
+          state.xp -= needed;
+          state.level += 1;
+          needed = getXPForNextLevel(state.level);
+          unlockLevelThemes();
+          playCelebrationChord();
+          showToast(`🆙 LEVEL ${state.level} UNLOCKED!`);
+        }
+      }
+
+      function unlockLevelThemes() {
+        if (state.level >= 3 && !state.unlockedThemes.includes('emerald')) state.unlockedThemes.push('emerald');
+        if (state.level >= 6 && !state.unlockedThemes.includes('gold')) state.unlockedThemes.push('gold');
+        if (state.level >= 10 && !state.unlockedThemes.includes('crimson')) state.unlockedThemes.push('crimson');
+      }
+
+      function endGameSession(headline) {
+        game.active = false;
+        if (game.rafId) cancelAnimationFrame(game.rafId);
+        elAppShell.classList.remove('fever-active');
+
+        const cpm = getLiveCPM();
+        const acc = game.attempts > 0 ? Math.round((game.solved / game.attempts) * 100) : 100;
+        const prevBestCPM = state.bestCPM;
+        const prevBestBlitz = state.bestBlitzScore;
+
+        if (game.solved >= 3 && cpm > state.bestCPM) state.bestCPM = cpm;
+        if (game.mode === 'blitz' && game.solved > state.bestBlitzScore) state.bestBlitzScore = game.solved;
+        saveState();
+
+        playCelebrationChord();
+
+        // Populate End-Screen Modal ("Just One More Round" Zeigarnik Hook)
+        document.getElementById('go-mode-badge').textContent = game.mode.toUpperCase() + ' SUMMARY';
+        document.getElementById('go-headline').textContent = headline || 'Session Complete!';
+        document.getElementById('go-cpm').textContent = cpm;
+        document.getElementById('go-acc').textContent = acc + '%';
+        document.getElementById('go-solved-sub').textContent = `${game.solved} Solved`;
+        document.getElementById('go-combo').textContent = game.maxCombo + 'x';
+        document.getElementById('go-fastest').textContent = game.fastestMs === Infinity ? '—' : game.fastestMs + ' ms';
+        document.getElementById('go-xp-earned').textContent = '+' + game.score + ' XP';
+
+        const needed = getXPForNextLevel(state.level);
+        document.getElementById('go-xp-bar').style.width = Math.min(100, Math.round((state.xp / needed) * 100)) + '%';
+
+        // Dynamic Near-Miss Psychological Nudge
+        const solvesToChest = CHEST_INTERVAL - state.chestProgress;
+        const xpToLevel = needed - state.xp;
+        let nudge = '';
+        if (solvesToChest <= 6) {
+          nudge = `🎁 Only ${solvesToChest} more correct solves until your next Neuro-Chest drop!`;
+        } else if (game.mode === 'blitz' && prevBestBlitz > 0 && game.solved >= prevBestBlitz - 3 && game.solved <= prevBestBlitz) {
+          const diff = (prevBestBlitz - game.solved) + 1;
+          nudge = `🔥 Razor close! Just ${diff} solve${diff > 1 ? 's' : ''} away from smashing your Blitz Personal Best (${prevBestBlitz})!`;
+        } else if (prevBestCPM > 0 && cpm >= prevBestCPM - 5 && cpm <= prevBestCPM) {
+          nudge = `⚡ Almost a new speed record! Just ${prevBestCPM - cpm + 1} CPM shy of your all-time peak!`;
+        } else if (xpToLevel <= 65) {
+          nudge = `🆙 Only ${xpToLevel} XP left to hit Level ${state.level + 1}! One quick round seals it.`;
+        } else {
+          const todayLeft = Math.max(0, DAILY_GOAL_TARGET - getTodayCount());
+          nudge = todayLeft > 0
+            ? `🎯 ${todayLeft} solves left to close today's 50-Solve Neural Ring!`
+            : `🏆 Daily Ring crushed! Push for a 15x Fever Overdrive streak!`;
+        }
+        document.getElementById('go-nudge').textContent = nudge;
+
+        document.getElementById('modal-gameover').classList.remove('hidden');
+        updateTopHUD();
+        renderLobbySelections();
+      }
+
+      function exitToLobby() {
+        game.active = false;
+        if (game.rafId) cancelAnimationFrame(game.rafId);
+        elAppShell.classList.remove('fever-active');
+        document.getElementById('modal-gameover').classList.add('hidden');
+        elViewArena.classList.add('hidden');
+        elBottomNav.classList.remove('hidden');
+        switchTab('play');
+      }
+
+      /* =========================================================================
+         5. UI RENDERING: HUD, LOBBY, QUESTS, CHESTS, STATS & WEAKNESS RADAR
+         ========================================================================= */
+      function getRankForLevel(lvl) {
+        let current = RANKS[0];
+        for (const r of RANKS) {
+          if (lvl >= r.minLvl) current = r;
+        }
+        return current;
+      }
+
+      function applyTheme(themeId) {
+        document.body.setAttribute('data-theme', themeId);
+        state.theme = themeId;
+        saveState();
+      }
+
+      function updateTopHUD() {
+        document.getElementById('hud-streak').textContent = state.dailyStreak;
+        document.getElementById('hud-shields').textContent = state.shields;
+
+        const rank = getRankForLevel(state.level);
+        const needed = getXPForNextLevel(state.level);
+        document.getElementById('hud-rank-label').textContent = `LVL ${state.level} • ${rank.short}`;
+        document.getElementById('hud-xp-text').textContent = `${state.xp}/${needed}`;
+        document.getElementById('hud-xp-bar').style.width = Math.max(4, Math.min(100, (state.xp / needed) * 100)) + '%';
+
+        // Daily Ring (circumference = 2 * pi * 14 ≈ 88)
+        const todaySolves = getTodayCount();
+        const ratio = Math.min(1, todaySolves / DAILY_GOAL_TARGET);
+        const offset = 88 - ratio * 88;
+        document.getElementById('hud-goal-ring').style.strokeDashoffset = offset;
+        document.getElementById('hud-goal-pct').textContent = Math.min(99, todaySolves);
+
+        document.getElementById('btn-sound-toggle').textContent = state.soundOn ? '🔊' : '🔇';
+        document.getElementById('lobby-rank-pill').textContent = rank.name;
+
+        // Lobby Chest Progress
+        const left = CHEST_INTERVAL - state.chestProgress;
+        document.getElementById('lobby-chest-count').textContent = state.chestsReady > 0
+          ? `${state.chestsReady} READY!`
+          : `${state.chestProgress}/${CHEST_INTERVAL}`;
+        document.getElementById('lobby-chest-sub').textContent = state.chestsReady > 0
+          ? `Tap to open ${state.chestsReady} chest!`
+          : `${left} solves left`;
+        document.getElementById('lobby-chest-bar').style.width = state.chestsReady > 0
+          ? '100%'
+          : ((state.chestProgress / CHEST_INTERVAL) * 100) + '%';
+        document.getElementById('lobby-chest-icon').classList.toggle('chest-ready', state.chestsReady > 0);
+
+        // Quests Nav Notification Dot
+        const hasClaimable = state.chestsReady > 0 || state.dailyQuests.some(q => q.progress >= q.target && !q.claimed);
+        document.getElementById('nav-badge-quests').classList.toggle('hidden', !hasClaimable);
+      }
+
+      function renderLobbySelections() {
+        document.getElementById('best-mode-stat').textContent = `Peak: ${state.bestCPM} CPM`;
+
+        // Modes
+        document.querySelectorAll('.mode-card').forEach(btn => {
+          const active = btn.dataset.mode === state.selectedMode;
+          btn.classList.toggle('accent-border', active);
+          btn.classList.toggle('accent-glow', active);
+          btn.classList.toggle('border-transparent', !active);
+        });
+
+        // Difficulty
+        const diffDescriptions = {
+          rookie: 'Clean fundamentals & tables',
+          speedster: 'Multi-digit speed mental math',
+          master: 'High-load carries, 25×25 & roots',
+          adaptive: 'Scales live as your combo climbs'
+        };
+        document.getElementById('diff-desc').textContent = diffDescriptions[state.selectedDiff] || '';
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          const active = btn.dataset.diff === state.selectedDiff;
+          if (active) {
+            btn.className = 'diff-btn py-2 px-1 rounded-xl text-xs font-black accent-bg transition';
+          } else {
+            btn.className = 'diff-btn py-2 px-1 rounded-xl text-xs font-bold bg-slate-900/90 border border-white/10 text-slate-300 transition';
+          }
+        });
+
+        // Categories
+        const allKeys = Object.keys(CATEGORIES_META);
+        const isAll = state.selectedCats.length === allKeys.length;
+        const omniBtn = document.getElementById('btn-omni-mix');
+        omniBtn.className = isAll
+          ? 'text-[11px] font-extrabold px-2.5 py-0.5 rounded-full accent-bg transition active:scale-95'
+          : 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-white/10 transition active:scale-95';
+
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+          const active = state.selectedCats.includes(btn.dataset.cat);
+          btn.classList.toggle('accent-border', active);
+          btn.classList.toggle('bg-slate-800/90', active);
+          btn.classList.toggle('opacity-55', !active);
+        });
+
+        // Auto-submit toggle switch
+        const autoBtn = document.getElementById('btn-autosubmit-toggle');
+        if (state.autoSubmit) {
+          autoBtn.className = 'w-11 h-6 rounded-full p-0.5 transition-colors duration-200 accent-bg flex items-center justify-end';
+        } else {
+          autoBtn.className = 'w-11 h-6 rounded-full p-0.5 transition-colors duration-200 bg-slate-700 flex items-center justify-start';
+        }
+      }
+
+      function renderQuestsTab() {
+        // Chest Vault
+        const ready = state.chestsReady;
+        document.getElementById('vault-ready-badge').textContent = `${ready} Ready`;
+        const openBtn = document.getElementById('btn-open-chest');
+        openBtn.disabled = ready <= 0;
+        openBtn.textContent = ready > 0 ? `⚡ Open Neuro-Chest (${ready} Ready)` : `${CHEST_INTERVAL - state.chestProgress} Solves Until Next Chest`;
+        document.getElementById('vault-chest-emoji').classList.toggle('chest-ready', ready > 0);
+
+        // Daily Quests
+        const qList = document.getElementById('quests-list');
+        qList.innerHTML = '';
+        state.dailyQuests.forEach(q => {
+          const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+          const done = q.progress >= q.target;
+          const card = document.createElement('div');
+          card.className = 'glass-card p-3 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex-1">
+              <div class="flex items-center justify-between text-xs font-bold text-white">
+                <span>${q.title}</span>
+                <span class="font-mono-num text-[11px] text-slate-400">${q.progress}/${q.target}</span>
+              </div>
+              <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mt-1.5">
+                <div class="h-full accent-bg rounded-full" style="width:${pct}%"></div>
+              </div>
+            </div>
+            <div>
+              ${q.claimed
+                ? `<span class="px-2.5 py-1.5 rounded-xl bg-white/5 text-[11px] font-bold text-slate-500">Claimed ✓</span>`
+                : done
+                  ? `<button data-claim="${q.id}" class="btn-claim-quest px-3 py-1.5 rounded-xl accent-bg text-xs font-black pulse-cta">+${q.xp} XP</button>`
+                  : `<span class="px-2.5 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-[11px] font-mono-num text-amber-300">+${q.xp} XP</span>`
+              }
+            </div>
+          `;
+          qList.appendChild(card);
+        });
+
+        qList.querySelectorAll('.btn-claim-quest').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const q = state.dailyQuests.find(x => x.id === btn.dataset.claim);
+            if (q && !q.claimed && q.progress >= q.target) {
+              q.claimed = true;
+              addXP(q.xp);
+              saveState();
+              playCelebrationChord();
+              vibrate([20, 30, 20]);
+              updateTopHUD();
+              renderQuestsTab();
+            }
+          });
+        });
+
+        // Themes Grid
+        unlockLevelThemes();
+        const tGrid = document.getElementById('themes-grid');
+        tGrid.innerHTML = '';
+        THEMES.forEach(t => {
+          const unlocked = state.unlockedThemes.includes(t.id);
+          const active = state.theme === t.id;
+          const btn = document.createElement('button');
+          btn.className = `glass-card p-2.5 text-left border-2 transition ${active ? 'accent-border' : 'border-transparent'} ${!unlocked ? 'opacity-50' : ''}`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between">
+              <span class="w-5 h-5 rounded-full border border-white/20" style="background:${t.hex}"></span>
+              <span class="text-[10px] font-extrabold ${active ? 'accent-text' : 'text-slate-400'}">${active ? 'ACTIVE' : unlocked ? 'EQUIP' : '🔒 LOCKED'}</span>
+            </div>
+            <div class="text-xs font-bold text-white mt-1.5">${t.name}</div>
+            <div class="text-[10px] text-slate-400 leading-tight">${t.desc}</div>
+          `;
+          btn.addEventListener('click', () => {
+            if (unlocked) {
+              applyTheme(t.id);
+              renderQuestsTab();
+              renderLobbySelections();
+              showToast(`🎨 Equipped ${t.name}`);
+            } else {
+              showToast('🔒 Open Neuro-Chests or Level Up to unlock!');
+            }
+          });
+          tGrid.appendChild(btn);
+        });
+
+        // Achievements Grid
+        const bGrid = document.getElementById('badges-grid');
+        bGrid.innerHTML = '';
+        ACHIEVEMENTS.forEach(a => {
+          const earned = a.check(state);
+          const div = document.createElement('div');
+          div.className = `glass-card p-2.5 text-center ${earned ? 'border-amber-400/40' : 'opacity-40 grayscale'}`;
+          div.innerHTML = `
+            <div class="text-2xl">${a.icon}</div>
+            <div class="text-[11px] font-extrabold text-white mt-1 leading-tight">${a.title}</div>
+            <div class="text-[9px] text-slate-400 mt-0.5 leading-tight">${a.desc}</div>
+          `;
+          bGrid.appendChild(div);
+        });
+      }
+
+      function openNeuroChest() {
+        if (state.chestsReady <= 0) return;
+        state.chestsReady -= 1;
+
+        // Variable-ratio reward table
+        const lockedThemes = THEMES.map(t => t.id).filter(id => !state.unlockedThemes.includes(id));
+        const roll = Math.random();
+        let msg = '';
+
+        if (lockedThemes.length > 0 && roll < 0.32) {
+          const newThemeId = pick(lockedThemes);
+          state.unlockedThemes.push(newThemeId);
+          const tObj = THEMES.find(t => t.id === newThemeId);
+          applyTheme(newThemeId);
+          msg = `🎨 RARE DROP! Unlocked & equipped "${tObj.name}" theme!`;
+        } else if (roll < 0.62) {
+          state.shields += 1;
+          addXP(65);
+          msg = `🛡️ Earned +1 Streak Freeze Shield & +65 Bonus XP!`;
+        } else {
+          const burst = pick([110, 140, 180, 220]);
+          addXP(burst);
+          msg = `⚡ JACKPOT XP BURST! +${burst} Neural XP credited!`;
+        }
+
+        saveState();
+        playCelebrationChord();
+        vibrate([25, 40, 25, 40]);
+
+        const banner = document.getElementById('chest-reward-banner');
+        banner.textContent = msg;
+        banner.classList.remove('hidden');
+        updateTopHUD();
+        renderQuestsTab();
+      }
+
+      function detectWeakestCategory() {
+        let worstCat = null;
+        let worstScore = -1;
+
+        Object.keys(CATEGORIES_META).forEach(k => {
+          const st = state.catStats[k];
+          if (st.attempts >= 2) {
+            const acc = st.correct / st.attempts;
+            const avgSec = (st.totalMs / st.attempts) / 1000;
+            // Higher bottleneck index = lower accuracy + slower time
+            const bottleneck = (1 - acc) * 8 + avgSec;
+            if (bottleneck > worstScore) {
+              worstScore = bottleneck;
+              worstCat = k;
+            }
+          }
+        });
+        return worstCat;
+      }
+
+      function renderStatsTab() {
+        document.getElementById('stat-lifetime').textContent = state.lifetimeSolves;
+        document.getElementById('stat-best-cpm').textContent = state.bestCPM;
+        document.getElementById('stat-best-combo').textContent = state.bestCombo + 'x';
+
+        // Weakness Radar
+        const weakKey = detectWeakestCategory();
+        const btnWeak = document.getElementById('btn-drill-weakness');
+        if (weakKey) {
+          const st = state.catStats[weakKey];
+          const acc = Math.round((st.correct / st.attempts) * 100);
+          const avgSec = ((st.totalMs / st.attempts) / 1000).toFixed(2);
+          document.getElementById('weakness-metric').textContent = `${acc}% Acc • ${avgSec}s/calc`;
+          document.getElementById('weakness-title').textContent = `Bottleneck Detected: ${CATEGORIES_META[weakKey].name}`;
+          document.getElementById('weakness-sub').textContent = `Targeted 60s Blitz isolation drill on ${CATEGORIES_META[weakKey].name} with instant speed shortcuts.`;
+          btnWeak.dataset.weak = weakKey;
+        } else {
+          document.getElementById('weakness-metric').textContent = 'Calibrating';
+          document.getElementById('weakness-title').textContent = 'Play 1 quick round to map your Weakness Radar';
+          document.getElementById('weakness-sub').textContent = 'Tracks per-operation latency & accuracy automatically.';
+          btnWeak.dataset.weak = 'pct';
+        }
+
+        // 7-Day Activity Chart
+        const chart = document.getElementById('chart-7day');
+        chart.innerHTML = '';
+        const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+        const counts = [];
+        const labels = [];
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date();
+          d.setDate(d.getDate() - i);
+          const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          counts.push(state.history7[iso] || 0);
+          labels.push(i === 0 ? 'Today' : dayNames[d.getDay()]);
+        }
+        const maxVal = Math.max(DAILY_GOAL_TARGET, ...counts, 10);
+        counts.forEach((val, idx) => {
+          const hPct = Math.max(8, Math.round((val / maxVal) * 100));
+          const hitGoal = val >= DAILY_GOAL_TARGET;
+          const col = document.createElement('div');
+          col.className = 'flex flex-col items-center h-full justify-end';
+          col.innerHTML = `
+            <span class="text-[9px] font-mono-num text-slate-400 mb-1">${val}</span>
+            <div class="w-full rounded-t-md transition-all ${hitGoal ? 'accent-bg' : 'bg-slate-700'}" style="height:${hPct}%"></div>
+            <span class="text-[9px] font-bold text-slate-400 mt-1">${labels[idx]}</span>
+          `;
+          chart.appendChild(col);
+        });
+
+        // Per-Category Matrix
+        const catList = document.getElementById('category-stats-list');
+        catList.innerHTML = '';
+        Object.keys(CATEGORIES_META).forEach(k => {
+          const meta = CATEGORIES_META[k];
+          const st = state.catStats[k];
+          const hasData = st.attempts > 0;
+          const acc = hasData ? Math.round((st.correct / st.attempts) * 100) : 0;
+          const avgSec = hasData ? ((st.totalMs / st.attempts) / 1000).toFixed(2) + 's' : '—';
+
+          const row = document.createElement('div');
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs mb-1">
+              <span class="font-bold text-white"><span class="accent-text font-mono-num mr-1.5">${meta.sym}</span>${meta.name}</span>
+              <span class="font-mono-num text-[11px] text-slate-300">${hasData ? `${acc}% • ${avgSec}` : 'No data yet'}</span>
+            </div>
+            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+              <div class="h-full ${acc >= 85 ? 'bg-emerald-400' : acc >= 65 ? 'bg-amber-400' : 'bg-rose-400'}" style="width:${hasData ? acc : 0}%"></div>
+            </div>
+          `;
+          catList.appendChild(row);
+        });
+      }
+
+      /* =========================================================================
+         6. ANDROID PWA ENGINE: OFFSCREEN CANVAS ICON, MANIFEST & .ZIP GENERATOR
+         ========================================================================= */
+      let deferredInstallPrompt = null;
+
+      // Render sharp NeuroBlitz lightning-brain emblem onto any HTML5 canvas
+      function drawNeuroBlitzIcon(canvas) {
+        const size = canvas.width;
+        const ctx = canvas.getContext('2d');
+        const r = size * 0.22;
+
+        // Background AMOLED Deep Navy rounded rect
+        ctx.clearRect(0, 0, size, size);
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.lineTo(size - r, 0);
+        ctx.quadraticCurveTo(size, 0, size, r);
+        ctx.lineTo(size, size - r);
+        ctx.quadraticCurveTo(size, size, size - r, size);
+        ctx.lineTo(r, size);
+        ctx.quadraticCurveTo(0, size, 0, size - r);
+        ctx.lineTo(0, r);
+        ctx.quadraticCurveTo(0, 0, r, 0);
+        ctx.closePath();
+
+        const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+        bgGrad.addColorStop(0, '#0D1322');
+        bgGrad.addColorStop(1, '#06080E');
+        ctx.fillStyle = bgGrad;
+        ctx.fill();
+
+        // Neon Cyber Ring
+        ctx.strokeStyle = '#00F0FF';
+        ctx.lineWidth = size * 0.045;
+        ctx.beginPath();
+        ctx.arc(size * 0.5, size * 0.5, size * 0.36, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Crisp Neural Lightning Bolt
+        const boltGrad = ctx.createLinearGradient(0, size * 0.18, 0, size * 0.84);
+        boltGrad.addColorStop(0, '#00F0FF');
+        boltGrad.addColorStop(1, '#7C3AED');
+        ctx.fillStyle = boltGrad;
+
+        ctx.beginPath();
+        ctx.moveTo(size * 0.56, size * 0.18);
+        ctx.lineTo(size * 0.31, size * 0.53);
+        ctx.lineTo(size * 0.49, size * 0.53);
+        ctx.lineTo(size * 0.43, size * 0.82);
+        ctx.lineTo(size * 0.69, size * 0.46);
+        ctx.lineTo(size * 0.51, size * 0.46);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      function createIconCanvas(px) {
+        const c = document.createElement('canvas');
+        c.width = px;
+        c.height = px;
+        drawNeuroBlitzIcon(c);
+        return c;
+      }
+
+      function canvasToPngBlob(canvas) {
+        return new Promise(resolve => canvas.toBlob(blob => resolve(blob), 'image/png'));
+      }
+
+      function buildManifestJSON(icon192Src, icon512Src) {
+        return JSON.stringify({
+          name: 'NeuroBlitz — Mental Math Speed Trainer',
+          short_name: 'NeuroBlitz',
+          description: 'Addictive Mental Math Speed Training & Flow-State Brain Accelerator',
+          start_url: './index.html',
+          scope: './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#080B12',
+          theme_color: '#080B12',
+          categories: ['education', 'games', 'productivity'],
+          icons: [
+            { src: icon192Src, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+            { src: icon512Src, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        }, null, 2);
+      }
+
+      function buildServiceWorkerJS() {
+        return `const CACHE_NAME = 'neuroblitz-pwa-v1';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
+  'https://cdn.tailwindcss.com'
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches.keys().then(keys =>
+      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then(cached => {
+      if (cached) return cached;
+      return fetch(event.request).then(response => {
+        const copy = response.clone();
+        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy)).catch(() => {});
+        return response;
+      }).catch(() => caches.match('./index.html'));
+    })
+  );
+});
+`;
+      }
+
+      function setupLivePWAEnvironment() {
+        // Render preview icon in Android tab
+        const previewCanvas = document.getElementById('install-icon-preview');
+        if (previewCanvas) drawNeuroBlitzIcon(previewCanvas);
+
+        // Attach dynamic manifest & apple-touch-icon for immediate mobile browser recognition
+        try {
+          const c192 = createIconCanvas(192);
+          const data192 = c192.toDataURL('image/png');
+          const appleLink = document.createElement('link');
+          appleLink.rel = 'apple-touch-icon';
+          appleLink.href = data192;
+          document.head.appendChild(appleLink);
+
+          // If not already wired to ./manifest.json, inject dynamic Blob manifest
+          if (!document.querySelector('link[rel="manifest"]')) {
+            const c512 = createIconCanvas(512);
+            const manifestStr = buildManifestJSON(data192, c512.toDataURL('image/png'));
+            const blob = new Blob([manifestStr], { type: 'application/manifest+json' });
+            const link = document.createElement('link');
+            link.rel = 'manifest';
+            link.href = URL.createObjectURL(blob);
+            document.head.appendChild(link);
+          }
+        } catch (e) {}
+
+        // Safe Service Worker registration when hosted over HTTPS or localhost
+        try {
+          if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+            // Only register ./sw.js if running from deployed PWA package
+            fetch('./sw.js', { method: 'HEAD' }).then(res => {
+              if (res.ok) navigator.serviceWorker.register('./sw.js').catch(() => {});
+            }).catch(() => {});
+          }
+        } catch (e) {}
+
+        // Capture native Android Chrome beforeinstallprompt
+        window.addEventListener('beforeinstallprompt', e => {
+          e.preventDefault();
+          deferredInstallPrompt = e;
+          const btn = document.getElementById('btn-native-install');
+          if (btn) btn.innerHTML = '<span>📲 Install NeuroBlitz Now (Ready!)</span>';
+        });
+      }
+
+      async function triggerNativeInstall() {
+        const msgBox = document.getElementById('install-status-msg');
+        if (deferredInstallPrompt) {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          deferredInstallPrompt = null;
+          msgBox.classList.remove('hidden');
+          msgBox.textContent = choice.outcome === 'accepted'
+            ? '✅ NeuroBlitz is installing onto your Android Home Screen!'
+            : 'Install prompt dismissed. You can install anytime from Chrome menu (⋮ → Install app).';
+        } else {
+          msgBox.classList.remove('hidden');
+          msgBox.innerHTML = '💡 <strong>Inside Preview / Sandbox?</strong> Android Chrome requires a top-level HTTPS URL for 1-tap WebAPK install. Tap <strong>"Download Full Android PWA Package (.zip)"</strong> below and drop it onto Netlify Drop or open Chrome Menu <strong>(⋮ → Add to Home screen)</strong>!';
+        }
+      }
+
+      function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          a.remove();
+          URL.revokeObjectURL(url);
+        }, 1200);
+      }
+
+      async function downloadFullAndroidPWAPackage() {
+        const msgBox = document.getElementById('install-status-msg');
+        msgBox.classList.remove('hidden');
+        msgBox.textContent = '⚙️ Packaging standalone index.html, manifest.json, offline sw.js, and 192px/512px PNG icons...';
+
+        try {
+          const c192 = createIconCanvas(192);
+          const c512 = createIconCanvas(512);
+          const blob192 = await canvasToPngBlob(c192);
+          const blob512 = await canvasToPngBlob(c512);
+
+          const manifestContent = buildManifestJSON('./icon-192.png', './icon-512.png');
+          const swContent = buildServiceWorkerJS();
+
+          // Build clean standalone index.html wired directly to ./manifest.json and ./sw.js
+          let rawHTML = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+          // Strip transient blob manifest links if present and wire standard manifest + sw registration
+          rawHTML = rawHTML.replace(/]*>/gi, '');
+          rawHTML = rawHTML.replace(/]*>/gi, '');
+          const pwaHeadInjection = `\n  \n  <script>if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}<\/script>`;
+          rawHTML = rawHTML.replace('<!-- PWA_MANIFEST_LINK -->', pwaHeadInjection);
+
+          if (window.JSZip) {
+            const zip = new window.JSZip();
+            zip.file('index.html', rawHTML);
+            zip.file('manifest.json', manifestContent);
+            zip.file('sw.js', swContent);
+            zip.file('icon-192.png', blob192);
+            zip.file('icon-512.png', blob512);
+
+            const zipBlob = await zip.generateAsync({ type: 'blob' });
+            triggerBlobDownload(zipBlob, 'NeuroBlitz-Android-PWA.zip');
+            msgBox.innerHTML = '✅ <strong>NeuroBlitz-Android-PWA.zip downloaded!</strong> Drop it onto <strong>app.netlify.com/drop</strong> (or GitHub Pages), open the URL in Android Chrome, and tap <strong>Install App</strong>!';
+          } else {
+            // Graceful fallback: download core files individually if JSZip CDN was offline
+            triggerBlobDownload(new Blob([rawHTML], { type: 'text/html' }), 'index.html');
+            triggerBlobDownload(new Blob([manifestContent], { type: 'application/json' }), 'manifest.json');
+            triggerBlobDownload(new Blob([swContent], { type: 'application/javascript' }), 'sw.js');
+            triggerBlobDownload(blob192, 'icon-192.png');
+            triggerBlobDownload(blob512, 'icon-512.png');
+            msgBox.textContent = '✅ Downloaded standalone PWA files (index.html, manifest.json, sw.js, icons)!';
+          }
+        } catch (err) {
+          msgBox.textContent = '⚠️ Packaging error: ' + err.message;
+        }
+      }
+
+      /* =========================================================================
+         7. NAVIGATION, TOASTS & EVENT LISTENERS
+         ========================================================================= */
+      let toastTimer = null;
+      function showToast(text) {
+        const el = document.getElementById('toast-banner');
+        el.textContent = text;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2300);
+      }
+
+      function switchTab(tabId) {
+        elViewPlay.classList.toggle('hidden', tabId !== 'play');
+        elViewQuests.classList.toggle('hidden', tabId !== 'quests');
+        elViewStats.classList.toggle('hidden', tabId !== 'stats');
+        elViewInstall.classList.toggle('hidden', tabId !== 'install');
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === tabId;
+          btn.classList.toggle('accent-text', active);
+          btn.classList.toggle('text-slate-400', !active);
+        });
+
+        if (tabId === 'play') renderLobbySelections();
+        if (tabId === 'quests') renderQuestsTab();
+        if (tabId === 'stats') renderStatsTab();
+      }
+
+      function bindEvents() {
+        // Bottom Nav Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            vibrate(8);
+            switchTab(btn.dataset.tab);
+          });
+        });
+
+        // Sound/Haptics toggle
+        document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+          state.soundOn = !state.soundOn;
+          saveState();
+          updateTopHUD();
+          if (state.soundOn) playHitTone(5);
+          showToast(state.soundOn ? '🔊 Audio & Haptics ON' : '🔇 Muted');
+        });
+
+        // Daily Ring Status Tap
+        document.getElementById('btn-daily-ring').addEventListener('click', () => {
+          showToast(`🎯 Daily Goal: ${getTodayCount()}/${DAILY_GOAL_TARGET} Solves Today`);
+        });
+
+        // Lobby Chest Shortcut
+        document.getElementById('lobby-chest-btn').addEventListener('click', () => {
+          switchTab('quests');
+        });
+
+        // Mode Selection
+        document.querySelectorAll('.mode-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedMode = btn.dataset.mode;
+            saveState();
+            vibrate(10);
+            renderLobbySelections();
+          });
+        });
+
+        // Difficulty Selection
+        document.querySelectorAll('.diff-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.selectedDiff = btn.dataset.diff;
+            saveState();
+            vibrate(10);
+            renderLobbySelections();
+          });
+        });
+
+        // Category Selection + Omni-Mix
+        document.getElementById('btn-omni-mix').addEventListener('click', () => {
+          state.selectedCats = Object.keys(CATEGORIES_META);
+          saveState();
+          vibrate(10);
+          renderLobbySelections();
+        });
+
+        document.querySelectorAll('.cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = btn.dataset.cat;
+            const allKeys = Object.keys(CATEGORIES_META);
+            // If currently Omni-Mix (all 7 selected), tapping one isolates it for rapid custom drill!
+            if (state.selectedCats.length === allKeys.length) {
+              state.selectedCats = [c];
+            } else if (state.selectedCats.includes(c)) {
+              if (state.selectedCats.length > 1) {
+                state.selectedCats = state.selectedCats.filter(x => x !== c);
+              }
+            } else {
+              state.selectedCats.push(c);
+            }
+            saveState();
+            vibrate(10);
+            renderLobbySelections();
+          });
+        });
+
+        // Auto-submit switch
+        document.getElementById('btn-autosubmit-toggle').addEventListener('click', () => {
+          state.autoSubmit = !state.autoSubmit;
+          saveState();
+          renderLobbySelections();
+          showToast(state.autoSubmit ? '⚡ Instant Auto-Submit ON' : '↵ Manual Enter Mode');
+        });
+
+        // Start & End Session Buttons
+        document.getElementById('btn-start-game').addEventListener('click', () => startGameSession());
+        document.getElementById('btn-play-again').addEventListener('click', () => startGameSession());
+        document.getElementById('btn-back-lobby').addEventListener('click', exitToLobby);
+        document.getElementById('btn-quit-arena').addEventListener('click', exitToLobby);
+        document.getElementById('btn-manual-submit').addEventListener('click', submitTypedAnswer);
+
+        // Fast On-Screen Numpad (pointerdown for zero-latency mobile tap response)
+        document.querySelectorAll('.num-key').forEach(btn => {
+          btn.addEventListener('pointerdown', e => {
+            e.preventDefault();
+            btn.classList.add('pressed');
+            handleKeyInput(btn.dataset.key);
+            setTimeout(() => btn.classList.remove('pressed'), 90);
+          });
+        });
+
+        // Full Physical Keyboard Support
+        window.addEventListener('keydown', e => {
+          if (!game.active) return;
+          if (e.key >= '0' && e.key <= '9') {
+            e.preventDefault();
+            handleKeyInput(e.key);
+          } else if (e.key === '.') {
+            e.preventDefault();
+            handleKeyInput('.');
+          } else if (e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            handleKeyInput('SIGN');
+          } else if (e.key === 'Backspace') {
+            e.preventDefault();
+            handleKeyInput('BACK');
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            exitToLobby();
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            handleKeyInput('ENTER');
+          } else if (e.key === 'Tab') {
+            e.preventDefault();
+            handleKeyInput('SKIP');
+          }
+        });
+
+        // Quests Tab Chest Open
+        document.getElementById('btn-open-chest').addEventListener('click', openNeuroChest);
+
+        // Stats Tab: 1-Tap Drill Weakest Skill
+        document.getElementById('btn-drill-weakness').addEventListener('click', e => {
+          const weak = e.currentTarget.dataset.weak || 'pct';
+          state.selectedMode = 'blitz';
+          showToast(`⚡ Isolating ${CATEGORIES_META[weak].name}!`);
+          startGameSession([weak]);
+        });
+
+        // Safe Double-Tap Reset Progress (Zero browser confirm())
+        let resetArmed = false;
+        const resetBtn = document.getElementById('btn-reset-data');
+        resetBtn.addEventListener('click', () => {
+          if (!resetArmed) {
+            resetArmed = true;
+            resetBtn.textContent = 'Tap again within 3s to confirm full wipe';
+            resetBtn.classList.add('text-rose-400', 'font-bold');
+            setTimeout(() => {
+              resetArmed = false;
+              resetBtn.textContent = 'Reset All Local Progress';
+              resetBtn.classList.remove('text-rose-400', 'font-bold');
+            }, 3200);
+          } else {
+            localStorage.removeItem(STORAGE_KEY);
+            state = createDefaultState();
+            ensureDailyQuests();
+            applyTheme('cyan');
+            updateTopHUD();
+            renderStatsTab();
+            renderLobbySelections();
+            resetArmed = false;
+            resetBtn.textContent = 'Reset All Local Progress';
+            showToast('🔄 Progress reset!');
+          }
+        });
+
+        // Android Install Buttons
+        document.getElementById('btn-native-install').addEventListener('click', triggerNativeInstall);
+        document.getElementById('btn-download-pwa-zip').addEventListener('click', downloadFullAndroidPWAPackage);
+      }
+
+      /* =========================================================================
+         8. BOOTSTRAP
+         ========================================================================= */
+      checkDailyStreakRollover();
+      applyTheme(state.theme || 'cyan');
+      updateTopHUD();
+      renderLobbySelections();
+      setupLivePWAEnvironment();
+      bindEvents();
+    })();
+  </script>
+
+</body></html>

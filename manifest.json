@@ -1,7 +1,7 @@
 {
   "name": "NeuroBlitz — Mental Math Speed Trainer",
   "short_name": "NeuroBlitz",
-  "description": "Addictive Mental Math Speed Training & Flow-State Brain Accelerator",
+  "description": "Mental Math Speed Accelerator, Shortcut Academy & Tables 1-50",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
